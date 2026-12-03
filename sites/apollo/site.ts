@@ -5,6 +5,7 @@ import configGet from "./commands/config-get.ts";
 import configHistory from "./commands/config-history.ts";
 import configSet from "./commands/config-set.ts";
 import namespaceCreate from "./commands/namespace-create.ts";
+import namespaceList from "./commands/namespace-list.ts";
 import releaseCreate from "./commands/release-create.ts";
 
 export default defineSite({
@@ -19,7 +20,10 @@ export default defineSite({
         delete: configDelete,
       },
     },
-    namespace: { description: "命名空间", commands: { create: namespaceCreate } },
+    namespace: {
+      description: "命名空间",
+      commands: { list: namespaceList, create: namespaceCreate },
+    },
     release: { description: "发布", commands: { create: releaseCreate } },
   },
 });

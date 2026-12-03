@@ -6,13 +6,13 @@
 
 ## 已实现
 
-| 命令                            | 代码（`sites/apollo/`）        |
-| ------------------------------- | ------------------------------ |
-| `config get/history/set/delete` | `commands/config-*.ts`         |
-| `namespace create`              | `commands/namespace-create.ts` |
-| `release create`                | `commands/release-create.ts`   |
+| 命令                            | 代码（`sites/apollo/`）      |
+| ------------------------------- | ---------------------------- |
+| `config get/history/set/delete` | `commands/config-*.ts`       |
+| `namespace list/create`         | `commands/namespace-*.ts`    |
+| `release create`                | `commands/release-create.ts` |
 
-`client.ts` 负责两套 Portal 的请求和登录，`changes.ts` 解析变更记录。登录用 `src/auth/weimob-cas.ts`，链路见 [develop](../develop/README.md#登录)。
+`client.ts` 负责两套 Portal 的请求和登录，`changes.ts` 解析变更记录，`group.ts` 按命名空间分组。登录用 `src/auth/weimob-cas.ts`，链路见 [develop](../develop/README.md#登录)。
 
 ## 环境
 

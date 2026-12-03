@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { parseChanges } from "../sites/apollo/changes.ts";
-import { normalizeTime } from "../sites/apollo/client.ts";
+import { type ConfigItem, normalizeTime } from "../sites/apollo/client.ts";
+import { groupByNamespace } from "../sites/apollo/group.ts";
 
 test("解析变更记录，保留原始值", () => {
   const changeSets = JSON.stringify({
@@ -17,6 +18,20 @@ test("解析变更记录，保留原始值", () => {
     { type: "delete", key: "c", old: "3" },
   ]);
   expect(() => parseChanges("不是 JSON")).toThrow("结构有变化");
+});
+
+test("按命名空间分组，过滤时去掉空的", () => {
+  const rest = { value: "1", comment: "", modifiedBy: "", modifiedAt: "" };
+  const item: ConfigItem = {
+    ...rest,
+    namespace: "a",
+    key: "k",
+    unpublished: false,
+    deleted: false,
+  };
+  const { namespace: _namespace, ...expected } = item;
+  expect(groupByNamespace(["b", "a"], [item], false)).toEqual({ b: [], a: [expected] });
+  expect(groupByNamespace(["b", "a"], [item], true)).toEqual({ a: [expected] });
 });
 
 test("时区补上冒号", () => {
