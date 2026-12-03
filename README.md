@@ -54,6 +54,14 @@ sitecli develop logs search --app aisales-cli-gateway --level ERROR | jq -r '.lo
 sitecli develop logs search --app aisales-cli-gateway --limit 5000 --output logs.jsonl
 sitecli develop logs fields --app aisales-cli-gateway --values-of level
 
+sitecli develop app pods --app aisales-cli-gateway                # Pod 状态、重启次数、上次退出原因
+sitecli develop app events --app aisales-cli-gateway --type Warning
+sitecli develop app changes --app aisales-cli-gateway --since 2d  # 谁改了什么
+
+sitecli develop ticket list                                       # 待我处理的工单
+sitecli develop ticket get 673140
+sitecli develop ticket approve 673140                             # 只预览，加 --yes 才审批
+
 sitecli develop pipeline history --app aisales-cli-gateway --status failed
 sitecli develop pipeline get 842040                          # 也可以直接贴报告页网址
 sitecli develop pipeline logs 842040 --stage 镜像构建         # 不填 --stage 则自动选失败的阶段

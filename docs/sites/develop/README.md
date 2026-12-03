@@ -4,17 +4,22 @@
 
 - [logs.md](logs.md)：日志接口
 - [cicd.md](cicd.md)：流水线和发布接口、状态码、验证样本
+- [container.md](container.md)：Pod、k8s 事件、变更记录，以及还没实现的容器和调用链接口
+- [ticket.md](ticket.md)：工单接口、节点规则、还没真实执行过的写操作
 
 ## 已实现
 
-| 命令                             | 代码（`sites/develop/`）                           |
-| -------------------------------- | -------------------------------------------------- |
-| `app search`                     | `commands/app-search.ts`                           |
-| `logs search`、`logs fields`     | `commands/logs-*.ts`，过滤和翻页在 `log-query.ts`  |
-| `pipeline list/history/get/logs` | `commands/pipeline-*.ts`，公共部分在 `cicd.ts`     |
-| `deploy history`                 | `commands/deploy-history.ts`，公共部分在 `cicd.ts` |
+| 命令                             | 代码（`sites/develop/`）                                          |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `app search`                     | `commands/app-search.ts`                                          |
+| `logs search`、`logs fields`     | `commands/logs-*.ts`，过滤和翻页在 `log-query.ts`                 |
+| `pipeline list/history/get/logs` | `commands/pipeline-*.ts`，公共部分在 `cicd.ts`                    |
+| `deploy history`                 | `commands/deploy-history.ts`，公共部分在 `cicd.ts`                |
+| `app pods/events`                | `commands/app-*.ts`，Pod 转换在 `container.ts`                    |
+| `ticket *`                       | `commands/ticket-*.ts`，公共部分在 `tickets.ts`、`ticket-form.ts` |
+| `app changes`                    | `commands/app-changes.ts`，转换在 `changes.ts`                    |
 
-请求统一用 `client.ts` 的 `post` 和 `get`，登录失效的识别和重试都在里面。需要集群的命令用 `resolveTarget`，环境编号用 `ENV_IDS`。
+请求统一用 `client.ts` 的 `post` 和 `get`，登录失效的识别和重试都在里面。按时间查询的命令用 `range.ts`，需要集群的命令用 `resolveTarget`，环境编号用 `ENV_IDS`。
 
 ## 登录
 

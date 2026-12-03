@@ -1,6 +1,6 @@
 ---
 name: sitecli
-description: 用 sitecli 命令行操作已接入的网站，把网页上的查询变成返回 JSON 的命令，不用开浏览器。目前支持：微盟开发平台 develop（搜应用、找 appId、查应用日志、看流水线状态和构建日志、查发布记录）、Apollo 配置中心（查配置、看变更记录、增删改配置草稿、新建命名空间、提交发布，以及对比 QA 和线上、上线前检查的做法）、Agent 平台 agent-platform（下载 session / trace 链路）。只要用户想查某个应用的日志或报错、按 traceId 追日志、看 Apollo 配置、贴流水线报告链接、改 Apollo 配置或提交 Apollo 发布、准备上线前检查配置、问「构建为什么失败」「什么时候发布的」「QA 和线上配置哪里不一样」「谁改了配置」，或提到 sitecli 及以上网站，就使用这个 skill，即使用户没说用哪个工具。只有 Apollo 支持写操作，不能触发构建或应用发布。已有 session ID 或 trace ID、要分析 Agent 行为时，用 agent-trace。
+description: 用 sitecli 命令行操作已接入的网站，把网页上的查询变成返回 JSON 的命令，不用开浏览器。目前支持：微盟开发平台 develop（搜应用、找 appId、查应用日志、看 Pod 和 k8s 事件、看应用变更记录、看流水线状态和构建日志、查发布记录、查看和处理工单）、Apollo 配置中心（查配置、看变更记录、增删改配置草稿、新建命名空间、提交发布，以及对比 QA 和线上、上线前检查的做法）、Agent 平台 agent-platform（下载 session / trace 链路）。只要用户想查某个应用的日志或报错、按 traceId 追日志、看 Apollo 配置、贴流水线报告链接、改 Apollo 配置或提交 Apollo 发布、准备上线前检查配置、问「构建为什么失败」「什么时候发布的」「QA 和线上配置哪里不一样」「谁改了配置」「Pod 为什么重启」「最近谁动过这个应用」「有什么单子等我批」「帮我提个工单」，或提到 sitecli 及以上网站，就使用这个 skill，即使用户没说用哪个工具。只有 Apollo 和工单支持写操作，不能直接触发构建或应用发布。已有 session ID 或 trace ID、要分析 Agent 行为时，用 agent-trace。
 ---
 
 # sitecli
@@ -11,11 +11,11 @@ description: 用 sitecli 命令行操作已接入的网站，把网页上的查�
 
 先判断用哪个网站，再读对应的 reference，里面是组合用法和容易误判的地方。
 
-| 要做什么                               | 网站             | 先读                           |
-| -------------------------------------- | ---------------- | ------------------------------ |
-| 找 appId、查应用日志、流水线、发布记录 | `develop`        | `references/develop.md`        |
-| 查、改、对比、发布配置，上线前检查     | `apollo`         | `references/apollo.md`         |
-| 下载 Agent 的 session 或 trace 链路    | `agent-platform` | `references/agent-platform.md` |
+| 要做什么                                                          | 网站             | 先读                           |
+| ----------------------------------------------------------------- | ---------------- | ------------------------------ |
+| 找 appId、查应用日志、Pod、事件、变更记录、流水线、发布记录、工单 | `develop`        | `references/develop.md`        |
+| 查、改、对比、发布配置，上线前检查                                | `apollo`         | `references/apollo.md`         |
+| 下载 Agent 的 session 或 trace 链路                               | `agent-platform` | `references/agent-platform.md` |
 
 跨站点排查时从 `develop app search` 拿 appId，`develop` 和 `apollo` 的 `--app` 通用。
 

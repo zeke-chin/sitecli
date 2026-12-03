@@ -3,9 +3,10 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import { defineCommand } from "@/core/define.ts";
 import { CliError } from "@/core/errors.ts";
-import { formatTime, parseDuration, parseTime } from "@/core/time.ts";
+import { formatTime } from "@/core/time.ts";
 import { post, resolveTarget, targetArgs } from "../client.ts";
 import { collect, type Hit, toFilters } from "../log-query.ts";
+import { parseRange, rangeArgs } from "../range.ts";
 
 const PORTAL = "/galaxy/apiService/logcenter/portal";
 const MAX_TEXT = 2000;
@@ -52,18 +53,14 @@ export default defineCommand({
     traceId: z.string().optional().describe("链路 ID"),
     pod: z.string().optional().describe("Pod 名"),
     filter: z.array(z.string()).default([]).describe("字段=值 或 字段!=值"),
-    since: z.string().default("30m").describe("最近多久，如 30m、2h、7d；填了 --start 则忽略"),
-    start: z.string().optional().describe("开始时间"),
-    end: z.string().optional().describe("结束时间，默认现在"),
+    ...rangeArgs("30m"),
     order: z.enum(["desc", "asc"]).default("desc").describe("时间排序"),
     limit: z.number().int().min(1).max(10000).default(50).describe("最多返回条数"),
     full: z.boolean().default(false).describe("返回全部字段且不截断"),
     output: z.string().optional().describe("把日志写入 JSONL 文件，只返回路径和统计"),
   }),
   async run({ args }) {
-    const end = args.end ? parseTime(args.end) : Date.now();
-    const begin = args.start ? parseTime(args.start) : end - parseDuration(args.since);
-    if (begin >= end) throw new CliError("USAGE", "开始时间必须早于结束时间");
+    const { begin, end } = parseRange(args);
 
     const filterList = toFilters([
       ...args.filter,
