@@ -7,16 +7,17 @@ import {
   configPath,
   type Credentials,
   deleteSession,
+  readAuthName,
   readCredentials,
   readSession,
   writeSession,
 } from "@/core/store.ts";
 
-/** 配置和登录态的名字，所有接入统一认证中心的网站共用。 */
-const NAME = "weimob-cas";
 const CAS = "https://cas.hsmob.com";
 
 interface CasOptions {
+  /** 站点名，用来在配置里查它声明的账号；同一账号的站点共用登录态。 */
+  site: string;
   /** 网站接收 ticket 的地址。 */
   service: string;
   /** 网站自己的登录态 cookie。 */
@@ -37,8 +38,8 @@ const loginErrorSchema = z.object({ error: z.number(), userMessage: z.string().n
 const digest = ({ username, password }: Credentials) =>
   new Bun.CryptoHasher("sha256").update(JSON.stringify([username, password])).digest("hex");
 
-async function readState(): Promise<State> {
-  const saved = sessionSchema.safeParse(await readSession(NAME));
+async function readState(account: string): Promise<State> {
+  const saved = sessionSchema.safeParse(await readSession(account));
   if (!saved.success) return { jar: new CookieJar() };
   try {
     return { jar: CookieJar.deserializeSync(saved.data.jar), rejected: saved.data.rejected };
@@ -55,18 +56,21 @@ export class CasAuth implements SiteAuth {
     this.#origins = [CAS, new URL(options.service).origin];
   }
 
+  #account = () => readAuthName(this.options.site);
+
   #load(): Promise<State> {
-    this.#state ??= readState();
+    this.#state ??= this.#account().then(readState);
     return this.#state;
   }
 
   /** 登录态文件由多个网站共用，只更新自己的 cookie，保留其他网站的。 */
   async #save({ jar, rejected }: State): Promise<void> {
-    const { jar: saved } = await readState();
+    const account = await this.#account();
+    const { jar: saved } = await readState(account);
     for (const url of [CAS, this.options.service]) {
       for (const cookie of await jar.getCookies(url)) await saved.store.putCookie(cookie);
     }
-    await writeSession(NAME, { jar: JSON.stringify(saved.serializeSync()), rejected });
+    await writeSession(account, { jar: JSON.stringify(saved.serializeSync()), rejected });
   }
 
   async #siteCookie() {
@@ -102,7 +106,7 @@ export class CasAuth implements SiteAuth {
   }
 
   async logout(): Promise<void> {
-    await deleteSession(NAME);
+    await deleteSession(await this.#account());
     this.#state = undefined;
   }
 
@@ -120,7 +124,7 @@ export class CasAuth implements SiteAuth {
   #loginUrl = () => `${CAS}/cas/login/?service=${encodeURIComponent(this.options.service)}`;
 
   async #passwordLogin(force: boolean): Promise<void> {
-    const credentials = await readCredentials(NAME);
+    const credentials = await readCredentials(await this.#account());
     const state = await this.#load();
     const key = digest(credentials);
     const hint = `请用户核对 ${configPath()} 中的账号密码`;

@@ -14,7 +14,8 @@ let home: string;
 beforeEach(async () => {
   home = await mkdtemp(join(tmpdir(), "sitecli-"));
   process.env.SITECLI_HOME = home;
-  const config = '[auth.weimob-cas]\nusername = "u"\npassword = "p"\n';
+  const config =
+    '[auth.main]\nusername = "u"\npassword = "p"\n[sites.agent-platform]\nauth = "main"\n';
   await writeFile(join(home, "config.toml"), config);
 });
 

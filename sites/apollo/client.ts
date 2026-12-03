@@ -12,7 +12,7 @@ const PORTALS = {
 } satisfies Record<Env, { base: string; env: string }>;
 
 const createAuth = (env: Env) =>
-  new CasAuth({ service: `${PORTALS[env].base}/login`, cookieName: "JSESSIONID" });
+  new CasAuth({ site: "apollo", service: `${PORTALS[env].base}/login`, cookieName: "JSESSIONID" });
 const portalAuth = { qa: createAuth("qa"), ol: createAuth("ol") };
 
 export const auth: SiteAuth = {

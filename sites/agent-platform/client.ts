@@ -8,6 +8,7 @@ import { readJson } from "@/core/json.ts";
 import {
   configPath,
   deleteSession,
+  readAuthName,
   readCredentials,
   readSession,
   writeSession,
@@ -19,9 +20,9 @@ const HOSTS = {
   ol: "http://agent-platform-admin.app.internal.weimob.com",
 } satisfies Record<Env, string>;
 
-const SESSION = "agent-platform";
-/** 账号和统一认证中心相同，后端代理登录后返回 JWT。 */
-const CREDENTIALS = "weimob-cas";
+const SITE = "agent-platform";
+/** 登录态按账号分开存，换账号后不会误用旧 token。 */
+const sessionName = async () => `${SITE}.${await readAuthName(SITE)}`;
 /** 距离过期不足 5 分钟就重新登录。 */
 const SAFETY_MS = 300_000;
 
@@ -36,7 +37,7 @@ const sessionSchema = z.object({
 type Session = z.infer<typeof sessionSchema>;
 
 async function loadSession(): Promise<Session> {
-  return sessionSchema.safeParse(await readSession(SESSION)).data ?? { tokens: {} };
+  return sessionSchema.safeParse(await readSession(await sessionName())).data ?? { tokens: {} };
 }
 
 /** 从 JWT 里读过期时间，读不到返回 null，此时靠 401 触发重新登录。 */
@@ -63,7 +64,7 @@ export class PlatformClient implements SiteAuth {
   }
 
   async #login(env: Env, force: boolean): Promise<string> {
-    const credentials = await readCredentials(CREDENTIALS);
+    const credentials = await readCredentials(await readAuthName(SITE));
     const digest = new Bun.CryptoHasher("sha256")
       .update(JSON.stringify([credentials.username, credentials.password]))
       .digest("hex");
@@ -75,7 +76,7 @@ export class PlatformClient implements SiteAuth {
     const response = await this.#send(env, "/v1/auth/login", { method: "POST", json: credentials });
     const body: unknown = await response.json().catch(() => undefined);
     if (response.status >= 400 && response.status < 500) {
-      await writeSession(SESSION, { ...(await loadSession()), rejected: digest });
+      await writeSession(await sessionName(), { ...(await loadSession()), rejected: digest });
       throw new CliError("AUTH_REQUIRED", `${env} 登录被拒绝 (HTTP ${response.status})`, hint);
     }
     if (!response.ok) throw new CliError("UPSTREAM", `${env} 登录返回 HTTP ${response.status}`);
@@ -85,7 +86,7 @@ export class PlatformClient implements SiteAuth {
     const { token } = parsed.data;
     const { tokens } = await loadSession();
     tokens[env] = { token, expiresAt: jwtExpiry(token) };
-    await writeSession(SESSION, { tokens });
+    await writeSession(await sessionName(), { tokens });
     return token;
   }
 
@@ -109,7 +110,7 @@ export class PlatformClient implements SiteAuth {
     await this.#login("ol", true);
   }
 
-  logout = () => deleteSession(SESSION);
+  logout = async () => deleteSession(await sessionName());
 
   async status() {
     const { tokens } = await loadSession();

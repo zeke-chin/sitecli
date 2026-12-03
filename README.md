@@ -8,25 +8,29 @@ sitecli <网站> --help             # 该网站有哪些资源
 sitecli <网站> <资源> <动作> [选项]
 ```
 
-## 登录
+## 配置
 
-在 `~/.config/sitecli/config.toml` 填写账号密码（明文保存，权限自动设为 600）：
+配置文件是 `~/.config/sitecli/config.toml`（密码明文保存，权限自动设为 600）。首次使用会按 `example.config.toml` 生成模板，填上账号密码即可。
 
 ```toml
-[auth.weimob-cas]
+[auth.weimob-cas] # 账号，可以有多套
 username = ""
 password = ""
 
-[agent-platform]
-tenant = "ai-sales" # 可选，默认 ai-sales，命令行 --tenant 优先
+[sites.develop] # 写了才启用，enabled = false 可临时关闭
+auth = "weimob-cas" # 必填，声明用哪套账号
 ```
+
+`sitecli list` 显示全部站点和是否启用；没启用的站点不出现在 `--help` 里。
+
+## 登录
 
 平时不用手动登录：登录态失效时先免密续期，不行再用账号密码登录，然后重试原请求。密码被拒后不再自动尝试，修改配置后恢复。
 
 ```bash
 sitecli develop auth status   # 查看本地登录态
 sitecli develop auth login    # 强制重新登录
-sitecli develop auth logout   # 清除登录态（同一认证中心的网站共用）
+sitecli develop auth logout   # 清除登录态（声明同一账号的 develop 和 apollo 共用）
 ```
 
 ## 示例

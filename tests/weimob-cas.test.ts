@@ -24,7 +24,7 @@ afterEach(async () => {
 const configure = (password: string) =>
   writeFile(
     join(home, "config.toml"),
-    `[auth.weimob-cas]\nusername = "u"\npassword = "${password}"\n`,
+    `[auth.main]\nusername = "u"\npassword = "${password}"\n[sites.site]\nauth = "main"\n[sites.other]\nauth = "main"\n`,
   );
 
 /** 模拟认证中心：密码为 good 时登录成功，带 sessionid 时可免密换 ticket。 */
@@ -55,7 +55,7 @@ function fakeServer(redirect = `${SERVICE}&ticket=T`) {
     }
     return Response.json({ redirect }, { headers: { "set-cookie": "sessionid=c; path=/" } });
   };
-  const create = () => new CasAuth({ service: SERVICE, cookieName: "SESS", fetcher });
+  const create = () => new CasAuth({ site: "site", service: SERVICE, cookieName: "SESS", fetcher });
   return { calls, create };
 }
 
@@ -71,7 +71,7 @@ test("没有登录态时自动用密码登录，之后的进程复用登录态",
   calls.length = 0;
   await create().request(`${SITE}/api`, {});
   expect(calls).toEqual(["GET site.test/api"]);
-  expect((await stat(join(home, "sessions/weimob-cas.json"))).mode & 0o777).toBe(0o600);
+  expect((await stat(join(home, "sessions/main.json"))).mode & 0o777).toBe(0o600);
   expect((await stat(join(home, "config.toml"))).mode & 0o777).toBe(0o600);
 });
 
@@ -88,6 +88,7 @@ test("多个网站共用登录态文件时互不覆盖", async () => {
   const { create } = fakeServer();
   const first = create();
   const other = new CasAuth({
+    site: "other",
     service: "http://other.test/login",
     cookieName: "OTHER",
     fetcher: async (url) => {
@@ -127,10 +128,22 @@ test("密码被拒后不再自动重试，修改配置后恢复", async () => {
   expect(await create().status()).toMatchObject({ loggedIn: true });
 });
 
-test("没有配置时生成模板并提示填写", async () => {
+test("站点没有声明账号时报错，不猜", async () => {
+  await writeFile(join(home, "config.toml"), "[sites.site]\n");
+  const { calls, create } = fakeServer();
+  await expect(create().request(`${SITE}/api`, {})).rejects.toThrow("没有声明用哪套账号");
+  expect(calls).toEqual([]);
+});
+
+test("声明不同账号的站点不共用登录态", async () => {
+  await configure("good");
   const { create } = fakeServer();
-  await expect(create().renew()).rejects.toMatchObject({ code: "AUTH_REQUIRED" });
-  expect(await Bun.file(join(home, "config.toml")).text()).toContain("[auth.weimob-cas]");
+  await create().login();
+  await writeFile(
+    join(home, "config.toml"),
+    '[auth.second]\nusername = "v"\npassword = "good"\n[sites.site]\nauth = "second"\n',
+  );
+  expect(await create().status()).toMatchObject({ loggedIn: false });
 });
 
 test("不向未声明的地址发送 ticket", async () => {

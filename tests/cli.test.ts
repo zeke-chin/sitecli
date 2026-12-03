@@ -1,9 +1,28 @@
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { z } from "zod";
 import { registry as realRegistry } from "../sites/index.ts";
 import { RESERVED_NAMES, runCli } from "@/core/cli.ts";
 import { defineCommand, defineSite, type Registry } from "@/core/define.ts";
 import { CliError } from "@/core/errors.ts";
+
+const previousHome = process.env.SITECLI_HOME;
+let home: string;
+const CONFIG = "[sites.demo]\n[sites.broken]\n[sites.off]\nenabled = false\n";
+
+beforeAll(async () => {
+  home = await mkdtemp(join(tmpdir(), "sitecli-"));
+  process.env.SITECLI_HOME = home;
+  await writeFile(join(home, "config.toml"), CONFIG);
+});
+
+afterAll(async () => {
+  if (previousHome === undefined) delete process.env.SITECLI_HOME;
+  else process.env.SITECLI_HOME = previousHome;
+  await rm(home, { recursive: true });
+});
 
 const item = {
   description: "条目",
@@ -40,6 +59,8 @@ const item = {
 
 const registry: Registry = {
   demo: { description: "测试网站", load: async () => defineSite({ groups: { item } }) },
+  off: { description: "已关闭", load: async () => defineSite({ groups: { item } }) },
+  undeclared: { description: "没有声明", load: async () => defineSite({ groups: { item } }) },
   broken: {
     description: "加载失败的网站",
     load: async () => {
@@ -127,7 +148,7 @@ test("业务错误映射到对应退出码", async () => {
 test("一个网站加载失败不影响其他网站", async () => {
   expect((await run("broken", "x")).code).toBe(1);
   expect((await run("demo", "item", "search", "x")).code).toBe(0);
-  expect(JSON.parse((await run("list")).out)).toHaveLength(2);
+  expect(JSON.parse((await run("list")).out)).toHaveLength(4);
 });
 
 test("帮助信息包含从 zod 生成的参数", async () => {
@@ -140,4 +161,32 @@ test("帮助信息包含从 zod 生成的参数", async () => {
 
 test("网站名不与框架命令冲突", () => {
   expect(Object.keys(realRegistry).filter((name) => RESERVED_NAMES.includes(name))).toEqual([]);
+});
+
+test("没有声明或已关闭的站点不能用，也不出现在帮助里", async () => {
+  for (const name of ["off", "undeclared"]) {
+    const { code, out, err } = await run(name, "item", "search", "x");
+    expect({ code, out }).toEqual({ code: 2, out: "" });
+    expect(JSON.parse(err).error.message).toBe(`站点 ${name} 没有启用`);
+  }
+  const help = (await run()).out;
+  expect(help).toContain("demo");
+  expect(help).not.toContain("undeclared");
+  const list: { name: string; enabled: boolean }[] = JSON.parse((await run("list")).out);
+  expect(list.filter(({ enabled }) => enabled).map(({ name }) => name)).toEqual(["demo", "broken"]);
+});
+
+test("没有配置文件时生成模板，模板声明了全部站点", async () => {
+  const empty = join(home, "empty");
+  process.env.SITECLI_HOME = empty;
+  try {
+    expect(JSON.parse((await run("demo")).err).error.code).toBe("AUTH_REQUIRED");
+    const template = Bun.TOML.parse(await Bun.file(join(empty, "config.toml")).text());
+    expect(template).toHaveProperty("auth.weimob-cas.username", "");
+    for (const name of Object.keys(realRegistry)) {
+      expect(template).toHaveProperty(["sites", name, "auth"], "weimob-cas");
+    }
+  } finally {
+    process.env.SITECLI_HOME = home;
+  }
 });

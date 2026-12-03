@@ -2,6 +2,7 @@ import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
+import template from "../../example.config.toml" with { type: "text" };
 import { CliError } from "./errors.ts";
 
 /** 配置和登录态目录，可用 SITECLI_HOME 覆盖。 */
@@ -44,28 +45,69 @@ async function readConfig(): Promise<unknown> {
   }
 }
 
-/** 读取 [auth.<name>] 的账号密码；文件不存在时生成模板。 */
-export async function readCredentials(name: string): Promise<Credentials> {
-  const path = configPath();
-  const hint = `请用户在 ${path} 的 [auth.${name}] 中填写 username 和 password`;
-  const config = await readConfig();
-  if (config === undefined) {
-    await writePrivate(path, `[auth.${name}]\nusername = ""\npassword = ""\n`);
-    throw new CliError("AUTH_REQUIRED", "还没有配置账号密码", hint);
-  }
-  const parsed = z.object({ auth: z.object({ [name]: credentialsSchema }) }).safeParse(config);
-  const credentials = parsed.data?.auth[name];
-  if (!credentials) throw new CliError("AUTH_REQUIRED", "账号密码未填写完整", hint);
-  return credentials;
+const sitesSchema = z.object({
+  sites: z
+    .record(
+      z.string(),
+      z.looseObject({ enabled: z.boolean().default(true), auth: z.string().min(1).optional() }),
+    )
+    .default({}),
+});
+
+function configError(error: z.ZodError, prefix = ""): CliError {
+  const fields = error.issues.map(({ path }) => prefix + path.join(".")).join(", ");
+  return new CliError("USAGE", `config.toml 配置有误: ${fields}`, `请用户检查 ${configPath()}`);
 }
 
-/** 读取网站自己的配置段 [<site>]，没有该段时按空对象校验，默认值由 schema 提供。 */
+async function readSites() {
+  const parsed = sitesSchema.safeParse((await readConfig()) ?? {});
+  if (!parsed.success) throw configError(parsed.error);
+  return parsed.data.sites;
+}
+
+/** 配置里声明并启用的站点。 */
+export async function readEnabledSites(): Promise<Set<string>> {
+  const sites = Object.entries(await readSites());
+  return new Set(sites.filter(([, { enabled }]) => enabled).map(([name]) => name));
+}
+
+/** 说明站点为什么不能用；还没有配置文件时生成模板。 */
+export async function siteDisabledError(site: string): Promise<CliError> {
+  const path = configPath();
+  if ((await readConfig()) === undefined) {
+    await writePrivate(path, template);
+    return new CliError(
+      "AUTH_REQUIRED",
+      "还没有配置，已生成模板",
+      `请用户在 ${path} 中填写账号密码`,
+    );
+  }
+  const hint = `需要时请用户在 ${path} 的 [sites.${site}] 中启用`;
+  return new CliError("USAGE", `站点 ${site} 没有启用`, hint);
+}
+
+/** 读取站点自己的配置 [sites.<site>]，默认值由 schema 提供。 */
 export async function readSiteConfig<T>(site: string, schema: z.ZodType<T>): Promise<T> {
-  const sections = z.record(z.string(), z.unknown()).safeParse(await readConfig()).data;
-  const parsed = schema.safeParse(sections?.[site] ?? {});
-  if (parsed.success) return parsed.data;
-  const fields = parsed.error.issues.map(({ path }) => path.join(".")).join(", ");
-  throw new CliError("USAGE", `[${site}] 配置有误: ${fields}`, `请用户检查 ${configPath()}`);
+  const parsed = schema.safeParse((await readSites())[site] ?? {});
+  if (!parsed.success) throw configError(parsed.error, `sites.${site}.`);
+  return parsed.data;
+}
+
+/** 站点声明使用的账号名，必须显式声明。 */
+export async function readAuthName(site: string): Promise<string> {
+  const auth = (await readSites())[site]?.auth;
+  if (auth) return auth;
+  const hint = `请用户在 ${configPath()} 的 [sites.${site}] 中加上 auth = "账号名"`;
+  throw new CliError("AUTH_REQUIRED", `站点 ${site} 没有声明用哪套账号`, hint);
+}
+
+/** 读取 [auth.<name>] 的账号密码。 */
+export async function readCredentials(name: string): Promise<Credentials> {
+  const schema = z.object({ auth: z.object({ [name]: credentialsSchema }) });
+  const credentials = schema.safeParse(await readConfig()).data?.auth[name];
+  if (credentials) return credentials;
+  const hint = `请用户在 ${configPath()} 的 [auth.${name}] 中填写 username 和 password`;
+  throw new CliError("AUTH_REQUIRED", `账号 ${name} 没有配置完整`, hint);
 }
 
 const sessionPath = (name: string) => homePath("sessions", `${name}.json`);

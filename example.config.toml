@@ -1,0 +1,18 @@
+# sitecli 配置，位置是 ~/.config/sitecli/config.toml（权限自动设为 600）。
+
+# 账号，可以声明多套，名字自定，由站点的 auth 引用。
+[auth.weimob-cas]
+username = ""
+password = ""
+
+# 站点：写了才启用，加 enabled = false 可以临时关闭。
+# auth 声明用哪套账号，必填；声明同一套账号的站点共用认证中心的登录态。
+[sites.develop]
+auth = "weimob-cas"
+
+[sites.apollo]
+auth = "weimob-cas"
+
+[sites.agent-platform]
+auth = "weimob-cas"
+tenant = "ai-sales" # 可选，默认 ai-sales，命令行 --tenant 优先

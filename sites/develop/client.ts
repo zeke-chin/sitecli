@@ -7,6 +7,7 @@ import { readJson } from "@/core/json.ts";
 const ORIGIN = "http://develop.internal.weimob.com";
 
 export const auth = new CasAuth({
+  site: "develop",
   service: `${ORIGIN}/proxy/workspace/login?redirect=${encodeURIComponent(`${ORIGIN}/`)}`,
   cookieName: "EGG_SESS_CEP",
 });

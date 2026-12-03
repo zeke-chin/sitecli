@@ -3,6 +3,7 @@ import pkg from "../../package.json" with { type: "json" };
 import type { Registry, SiteAuth, SiteCommand } from "./define.ts";
 import { CliError, EXIT_CODES } from "./errors.ts";
 import { toOptions } from "./options.ts";
+import { readEnabledSites, siteDisabledError } from "./store.ts";
 
 const AUTH_ACTIONS = {
   login: "用配置里的账号密码重新登录",
@@ -82,13 +83,22 @@ export async function runCli(
 
   program
     .command("list")
-    .description("列出所有网站")
-    .action(() => {
-      emit(Object.entries(registry).map(([name, { description }]) => ({ name, description })));
+    .description("列出所有网站，以及是否在配置里启用")
+    .action(async () => {
+      const enabled = await readEnabledSites();
+      const sites = Object.entries(registry);
+      emit(
+        sites.map(([name, { description }]) => ({ name, description, enabled: enabled.has(name) })),
+      );
     });
 
   try {
+    const enabled = await readEnabledSites();
     for (const [name, entry] of Object.entries(registry)) {
+      if (!enabled.has(name)) {
+        if (argv[0] === name) throw await siteDisabledError(name);
+        continue;
+      }
       const siteCommand = program.command(name).description(entry.description);
       if (argv[0] !== name) continue;
 
