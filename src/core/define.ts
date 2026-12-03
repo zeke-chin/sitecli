@@ -2,17 +2,34 @@ import type { z } from "zod";
 import { CliError } from "./errors.ts";
 import { toKebab } from "./options.ts";
 
-interface CommandSpec<S extends z.ZodObject> {
+interface BaseSpec<S extends z.ZodObject> {
   description: string;
   /** 显示在 --help 末尾，只用来说明一般流程以外的特殊处理。 */
   notes?: string;
-  /** write 操作默认只预览，加 --yes 才执行。 */
-  access: "read" | "write";
   args: S;
   /** 可以不写选项名、按位置传入的参数，只支持字符串。 */
   positional?: (keyof S["shape"] & string)[];
+}
+
+interface ReadSpec<S extends z.ZodObject> extends BaseSpec<S> {
+  access: "read";
   run(ctx: { args: z.output<S> }): Promise<unknown>;
 }
+
+export interface WritePlan {
+  /** 将要做的改动，预览和执行时都会输出。 */
+  plan: unknown;
+  /** 真正写入；没有需要做的改动时不返回。 */
+  execute?: () => Promise<unknown>;
+}
+
+interface WriteSpec<S extends z.ZodObject> extends BaseSpec<S> {
+  access: "write";
+  /** 只能查询和校验，不能写入：不加 --yes 时也会执行。 */
+  plan(ctx: { args: z.output<S> }): Promise<WritePlan>;
+}
+
+type CommandSpec<S extends z.ZodObject> = ReadSpec<S> | WriteSpec<S>;
 
 export interface SiteCommand {
   description: string;
@@ -20,8 +37,8 @@ export interface SiteCommand {
   access: "read" | "write";
   args: z.ZodObject;
   positional: string[];
-  /** 校验参数，返回校验后的参数和待执行的操作。 */
-  prepare(raw: Record<string, unknown>): { args: unknown; run: () => Promise<unknown> };
+  /** 校验参数并运行；写操作只有 confirmed 为 true 才真正写入。 */
+  run(raw: Record<string, unknown>, confirmed: boolean): Promise<unknown>;
 }
 
 export interface SiteAuth {
@@ -59,6 +76,30 @@ function describeIssues(error: z.ZodError, raw: Record<string, unknown>, positio
   return lines.join("；");
 }
 
+/** 写请求发出后才失败时，平台可能已经生效，重试会造成重复写入。 */
+function unknownOutcome(error: unknown): unknown {
+  const known = error instanceof CliError;
+  if (known && (error.code === "USAGE" || error.code === "AUTH_REQUIRED")) return error;
+  const message = error instanceof Error ? error.message : String(error);
+  const hint = "写入可能已经生效，先查询核对，不要直接重试";
+  return new CliError(
+    known ? error.code : "INTERNAL",
+    message,
+    known && error.hint ? `${hint}；${error.hint}` : hint,
+  );
+}
+
+async function runWrite({ plan, execute }: WritePlan, confirmed: boolean) {
+  const dryRun = !confirmed;
+  if (!execute) return { dryRun, executed: false, plan, hint: "没有需要执行的改动" };
+  if (dryRun) return { dryRun, executed: false, plan, hint: "确认无误后加 --yes 执行" };
+  try {
+    return { dryRun, executed: true, plan, result: await execute() };
+  } catch (error) {
+    throw unknownOutcome(error);
+  }
+}
+
 export function defineCommand<S extends z.ZodObject>(spec: CommandSpec<S>): SiteCommand {
   return {
     description: spec.description,
@@ -66,14 +107,15 @@ export function defineCommand<S extends z.ZodObject>(spec: CommandSpec<S>): Site
     access: spec.access,
     args: spec.args,
     positional: spec.positional ?? [],
-    prepare(raw) {
+    async run(raw, confirmed) {
       const parsed = spec.args.safeParse(raw);
       if (!parsed.success) {
         const message = describeIssues(parsed.error, raw, spec.positional ?? []);
         throw new CliError("USAGE", message, "加 --help 查看用法");
       }
       const args = parsed.data;
-      return { args, run: () => spec.run({ args }) };
+      if (spec.access === "read") return spec.run({ args });
+      return runWrite(await spec.plan({ args }), confirmed);
     },
   };
 }

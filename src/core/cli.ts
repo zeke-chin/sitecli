@@ -48,23 +48,22 @@ function addAuth(parent: Command, auth: SiteAuth, emit: Emit): void {
 }
 
 function addCommand(parent: Command, name: string, command: SiteCommand, emit: Emit): void {
-  const sub = parent.command(name).description(command.description);
-  const { positional, access } = command;
+  const { positional, access, description } = command;
+  const isWrite = access === "write";
+  const sub = parent
+    .command(name)
+    .description(isWrite ? `${description}（写操作，加 --yes 才执行）` : description);
   for (const key of positional) sub.argument(`[${key}]`, command.args.shape[key]?.description);
   for (const option of toOptions(command.args, positional)) sub.addOption(option);
   if (command.notes) sub.addHelpText("after", `\n${command.notes}`);
-  if (access === "write") sub.option("--yes", "确认执行；不加则只预览");
+  if (isWrite) sub.option("--yes", "确认执行；不加则只预览");
 
   sub.action(async () => {
     const { yes, ...options } = sub.opts<Record<string, unknown>>();
-    const raw = access === "write" ? options : sub.opts<Record<string, unknown>>();
+    const raw = isWrite ? options : sub.opts<Record<string, unknown>>();
     const values = Object.fromEntries(positional.map((key, index) => [key, sub.args[index]]));
-    const { args, run } = command.prepare({ ...raw, ...values });
-    if (access === "write" && yes !== true) {
-      emit({ dryRun: true, command: `${parent.name()} ${name}`, args });
-      return;
-    }
-    emit((await run()) ?? null);
+    const result = await command.run({ ...raw, ...values }, isWrite && yes === true);
+    emit(result ?? null);
   });
 }
 

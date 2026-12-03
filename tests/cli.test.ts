@@ -24,6 +24,8 @@ afterAll(async () => {
   await rm(home, { recursive: true });
 });
 
+const removed: string[] = [];
+
 const item = {
   description: "条目",
   commands: {
@@ -44,7 +46,18 @@ const item = {
       description: "删除",
       access: "write",
       args: z.object({ id: z.string() }),
-      run: async ({ args }) => ({ removed: args.id }),
+      plan: async ({ args }) => ({
+        plan: { remove: args.id },
+        execute:
+          args.id === "none"
+            ? undefined
+            : async () => {
+                if (args.id === "timeout") throw new CliError("UPSTREAM", "请求超时");
+                if (args.id === "denied") throw new CliError("USAGE", "没有权限", "找管理员");
+                removed.push(args.id);
+                return { removed: args.id };
+              },
+      }),
     }),
     expired: defineCommand({
       description: "登录失效",
@@ -130,11 +143,36 @@ test.each([[[]], [["demo"]], [["demo", "item"]]])("缺少子命令时显示帮�
 test("写操作默认只预览，--yes 才执行", async () => {
   expect(JSON.parse((await run("demo", "item", "remove", "--id", "1")).out)).toEqual({
     dryRun: true,
-    command: "item remove",
-    args: { id: "1" },
+    executed: false,
+    plan: { remove: "1" },
+    hint: "确认无误后加 --yes 执行",
   });
+  expect(removed).toEqual([]);
   const { out } = await run("demo", "item", "remove", "--id", "1", "--yes");
-  expect(JSON.parse(out)).toEqual({ removed: "1" });
+  expect(JSON.parse(out)).toEqual({
+    dryRun: false,
+    executed: true,
+    plan: { remove: "1" },
+    result: { removed: "1" },
+  });
+  expect(removed).toEqual(["1"]);
+});
+
+test("没有改动时加 --yes 也不执行", async () => {
+  const { out } = await run("demo", "item", "remove", "--id", "none", "--yes");
+  expect(JSON.parse(out)).toMatchObject({ dryRun: false, executed: false });
+});
+
+const removeHint = async (id: string) =>
+  JSON.parse((await run("demo", "item", "remove", "--id", id, "--yes")).err).error.hint;
+
+test("写入失败且结果未知时提示不要直接重试，明确被拒绝的不提示", async () => {
+  expect(await removeHint("timeout")).toContain("不要直接重试");
+  expect(await removeHint("denied")).toBe("找管理员");
+});
+
+test("帮助里标明写操作", async () => {
+  expect((await run("demo", "item", "remove", "--help")).out).toContain("加 --yes 才执行");
 });
 
 test("业务错误映射到对应退出码", async () => {
