@@ -8,6 +8,18 @@ sitecli <网站> --help             # 该网站有哪些资源
 sitecli <网站> <资源> <动作> [选项]
 ```
 
+## Skill
+
+skill 编译在二进制里，版本和 CLI 一致。顶层 `--help` 会告诉 agent 怎么读和安装。
+
+```bash
+sitecli --skill                                         # 输出 SKILL.md
+sitecli --skill show references/apollo.md               # 输出其他文件
+sitecli --skill export | tar xf - -C <skills 目录>      # 安装，目录由所用的 agent 决定
+```
+
+在本仓库开发时，把 agent 的 skills 目录下的 `sitecli` 软链接到本仓库的 `skills/sitecli/` 即可，不要再 export 到那里，会覆盖仓库里的文件。
+
 ## 配置
 
 配置文件是 `~/.config/sitecli/config.toml`（密码明文保存，权限自动设为 600）。首次使用会按 `example.config.toml` 生成模板，填上账号密码即可。
@@ -79,7 +91,7 @@ bun run build        # 编译到 dist/sitecli
 
 ## 输出约定
 
-- 成功：数据以一个 JSON 写到 stdout，可以直接接 `| jq` 或 `> file`（`--help` 和 `--version` 是文本）。
+- 成功：数据以一个 JSON 写到 stdout，可以直接接 `| jq` 或 `> file`（`--help`、`--version` 和 `--skill` 是文本，`--skill export` 是 tar）。
 - 失败：stdout 为空，stderr 输出 `{"error":{"code","message","hint"}}`，退出码见下表。
 - 查询结果超过 5 万字符时报 `USAGE`，不输出也不截断，按 `hint` 缩小范围或用 `--output`。
 - 能翻页的命令统一用 `--page` 和 `--limit`，返回 `total`、`page`、`returned`、`hasMore`。

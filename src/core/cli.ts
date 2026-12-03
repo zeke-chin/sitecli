@@ -1,8 +1,9 @@
-import { Command, CommanderError } from "commander";
+import { Command, CommanderError, Help, Option } from "commander";
 import pkg from "../../package.json" with { type: "json" };
 import type { Registry, SiteAuth, SiteCommand } from "./define.ts";
 import { CliError, EXIT_CODES } from "./errors.ts";
 import { toOptions } from "./options.ts";
+import { runSkill, SKILL_HINT, SKILL_USAGE } from "./skill.ts";
 import { readEnabledSites, siteDisabledError } from "./store.ts";
 
 const AUTH_ACTIONS = {
@@ -94,10 +95,24 @@ export async function runCli(
   const emit: Emit = (value) => out(`${JSON.stringify(value)}\n`);
 
   const program = new Command("sitecli")
-    .description(pkg.description)
+    .description(`${pkg.description}\n\n${SKILL_HINT}`)
     .version(pkg.version)
     .exitOverride()
-    .configureOutput({ writeOut: out, writeErr: out, outputError: () => {} });
+    .configureOutput({ writeOut: out, writeErr: out, outputError: () => {} })
+    .addHelpText("after", SKILL_USAGE);
+
+  // --skill 只显示在顶层帮助里，不注册成选项：否则子命令后面的 --skill 也会被接受并忽略。
+  const skillOption = new Option("--skill", "输出 agent 使用说明（SKILL.md）");
+  program.configureHelp({
+    // 只在渲染时插入：commander 的拼写建议也读 visibleOptions，会提示「Did you mean --skill?」。
+    formatHelp(command, helper) {
+      if (command === program) {
+        const options = helper.visibleOptions(command).toSpliced(-1, 0, skillOption);
+        helper.visibleOptions = () => options;
+      }
+      return Help.prototype.formatHelp.call(this, command, helper);
+    },
+  });
 
   program
     .command("list")
@@ -111,6 +126,11 @@ export async function runCli(
     });
 
   try {
+    if (argv[0] === "--skill") {
+      out(await runSkill(argv.slice(1)));
+      return 0;
+    }
+
     const enabled = await readEnabledSites();
     for (const [name, entry] of Object.entries(registry)) {
       if (!enabled.has(name)) {

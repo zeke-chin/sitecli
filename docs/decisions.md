@@ -41,6 +41,14 @@ agent-browser 只用于开发期抓包。运行时依赖浏览器会慢、重，
 - 暂不建 `scripts/`。CLI 本身就是脚本；以后有 CLI 不适合做的多步流程，再放 `skills/sitecli/scripts/<网站>/`。
 - 链路分析仍归 `agent-trace`，这里只负责下载，不重复写。
 
+## skill 编译进二进制
+
+- 单独分发二进制时 skill 跟着走，版本不会错开。源文件仍只有 `skills/sitecli/` 一份。
+- `--skill` 直接输出 `SKILL.md` 而不是用法：agent 少跑一次，用法在 `--help` 里。references 用 `show` 按需读，不拼成一篇，避免占上下文。
+- 顶层帮助开头提示「已有 skill 则跳过」，没有的去看末尾的 Skill 部分。做法来自 herdr，但不要求必须先运行 `--skill`，只读还是安装由 agent 选择。
+- `show`、`export` 的叫法参考 Skillflag，但没有完全照它的规范：只有一个 skill，不做 `list`；`show` 的参数是文件路径；tar 的修改时间是当前时间，每次导出的摘要不同。
+- `export` 只输出 tar，不写死任何 agent 的安装路径，由使用者决定解压到哪里。
+
 ## trace-dl 移植为 agent-platform trace download
 
 - 用「资源 动作」的形式，以后可以并列加 `trace search`。
