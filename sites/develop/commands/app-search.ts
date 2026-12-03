@@ -3,14 +3,17 @@ import { defineCommand } from "@/core/define.ts";
 import { post } from "../client.ts";
 
 const pageSchema = z.object({
-  total: z.number(),
-  records: z.array(
-    z.object({
-      appId: z.string(),
-      description: z.string().nullish(),
-      projectAlias: z.string().nullish(),
-    }),
-  ),
+  // 没有结果时 total 和 records 都是 null。
+  total: z.number().nullable(),
+  records: z
+    .array(
+      z.object({
+        appId: z.string(),
+        description: z.string().nullish(),
+        projectAlias: z.string().nullish(),
+      }),
+    )
+    .nullable(),
 });
 
 export default defineCommand({
@@ -29,11 +32,11 @@ export default defineCommand({
       current: args.page,
       size: 20,
     });
-    const apps = records.map(({ appId, description, projectAlias }) => ({
+    const apps = (records ?? []).map(({ appId, description, projectAlias }) => ({
       appId,
       description,
       project: projectAlias,
     }));
-    return { total, page: args.page, returned: apps.length, apps };
+    return { total: total ?? 0, page: args.page, returned: apps.length, apps };
   },
 });
