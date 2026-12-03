@@ -22,12 +22,10 @@ export const envelopeSchema = z.object({
   data: z.unknown().optional(),
 });
 
-async function postOnce(path: string, json: unknown, headers: Record<string, string>) {
-  const response = await auth.request(`${ORIGIN}/proxy/gateway${path}`, {
-    method: "POST",
-    json,
-    headers,
-  });
+type Init = Parameters<typeof auth.request>[1];
+
+async function callOnce(path: string, init: Init) {
+  const response = await auth.request(`${ORIGIN}/proxy/gateway${path}`, init);
   const body = envelopeSchema.safeParse(await readJson(response));
   // 登录失效时平台返回 HTTP 200，只能看 body。
   const expired = response.status === 401 || body.data?.code === "LOGIN_ERROR";
@@ -35,16 +33,11 @@ async function postOnce(path: string, json: unknown, headers: Record<string, str
 }
 
 /** 调用平台接口，登录失效时自动续期并重试一次。 */
-export async function post<T>(
-  path: string,
-  schema: z.ZodType<T>,
-  json: unknown,
-  headers: Record<string, string> = {},
-): Promise<T> {
-  let result = await postOnce(path, json, headers);
+async function call<T>(path: string, schema: z.ZodType<T>, init: Init): Promise<T> {
+  let result = await callOnce(path, init);
   if (result.expired) {
     await auth.renew();
-    result = await postOnce(path, json, headers);
+    result = await callOnce(path, init);
     if (result.expired) throw new CliError("AUTH_REQUIRED", "重新登录后平台仍提示未登录");
   }
 
@@ -67,8 +60,19 @@ export async function post<T>(
   return parsed.data;
 }
 
+export const post = <T>(
+  path: string,
+  schema: z.ZodType<T>,
+  json: unknown,
+  headers: Record<string, string> = {},
+) => call(path, schema, { method: "POST", json, headers });
+
+/** 平台有些 GET 接口会改数据（如 pipelineDel），只用于确认过是查询的接口。 */
+export const get = <T>(path: string, schema: z.ZodType<T>, query: Record<string, string>) =>
+  call(`${path}?${new URLSearchParams(query).toString()}`, schema, {});
+
 /** 平台的环境编号。 */
-const ENV_IDS = { qa: "2", ol: "4" } satisfies Record<Env, string>;
+export const ENV_IDS = { qa: "2", ol: "4" } satisfies Record<Env, string>;
 
 export const targetArgs = {
   app: z.string().min(1).describe("应用 ID，用 app search 查找"),

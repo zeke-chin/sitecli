@@ -42,6 +42,11 @@ sitecli develop logs search --app aisales-cli-gateway --level ERROR | jq -r '.lo
 sitecli develop logs search --app aisales-cli-gateway --limit 5000 --output logs.jsonl
 sitecli develop logs fields --app aisales-cli-gateway --values-of level
 
+sitecli develop pipeline history --app aisales-cli-gateway --status failed
+sitecli develop pipeline get 842040                          # 也可以直接贴报告页网址
+sitecli develop pipeline logs 842040 --stage 镜像构建         # 不填 --stage 则自动选失败的阶段
+sitecli develop deploy history --app aisales-cli-gateway --env ol
+
 sitecli apollo config get --app aisales-cli-gateway --env ol --key redis   # 敏感值默认打码，--show-secrets 显示
 sitecli apollo config diff --app aisales-cli-gateway                       # 对比 QA 和线上
 sitecli apollo config history --app aisales-cli-gateway --env ol --since 7d

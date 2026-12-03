@@ -1,6 +1,6 @@
 ---
 name: sitecli
-description: 用 sitecli 命令行操作已接入的网站，把网页上的查询变成返回 JSON 的命令，不用开浏览器。目前支持：微盟开发平台 develop（搜应用、找 appId、查应用日志）、Apollo 配置中心（查配置、对比 QA 和线上、看变更记录）、Agent 平台 agent-platform（下载 session / trace 链路）。只要用户想查某个应用的日志或报错、按 traceId 追日志、看 Apollo 配置、问「QA 和线上配置哪里不一样」「谁改了配置」，或提到 sitecli 及以上网站，就使用这个 skill，即使用户没说用哪个工具。目前只有查询命令，不能改 Apollo 配置或发布。已有 session ID 或 trace ID、要分析 Agent 行为时，用 agent-trace。
+description: 用 sitecli 命令行操作已接入的网站，把网页上的查询变成返回 JSON 的命令，不用开浏览器。目前支持：微盟开发平台 develop（搜应用、找 appId、查应用日志、看流水线状态和构建日志、查发布记录）、Apollo 配置中心（查配置、对比 QA 和线上、看变更记录）、Agent 平台 agent-platform（下载 session / trace 链路）。只要用户想查某个应用的日志或报错、按 traceId 追日志、看 Apollo 配置、贴流水线报告链接、问「构建为什么失败」「什么时候发布的」「QA 和线上配置哪里不一样」「谁改了配置」，或提到 sitecli 及以上网站，就使用这个 skill，即使用户没说用哪个工具。目前只有查询命令，不能触发构建、发布或改 Apollo 配置。已有 session ID 或 trace ID、要分析 Agent 行为时，用 agent-trace。
 ---
 
 # sitecli
@@ -11,11 +11,11 @@ description: 用 sitecli 命令行操作已接入的网站，把网页上的查�
 
 先判断用哪个网站，再读对应的 reference，里面是组合用法和容易误判的地方。
 
-| 要做什么                            | 网站             | 先读                           |
-| ----------------------------------- | ---------------- | ------------------------------ |
-| 找应用和 appId、查应用日志          | `develop`        | `references/develop.md`        |
-| 查配置、对比 QA 和线上、看变更记录  | `apollo`         | `references/apollo.md`         |
-| 下载 Agent 的 session 或 trace 链路 | `agent-platform` | `references/agent-platform.md` |
+| 要做什么                               | 网站             | 先读                           |
+| -------------------------------------- | ---------------- | ------------------------------ |
+| 找 appId、查应用日志、流水线、发布记录 | `develop`        | `references/develop.md`        |
+| 查配置、对比 QA 和线上、看变更记录     | `apollo`         | `references/apollo.md`         |
+| 下载 Agent 的 session 或 trace 链路    | `agent-platform` | `references/agent-platform.md` |
 
 跨站点排查时从 `develop app search` 拿 appId，`develop` 和 `apollo` 的 `--app` 通用。
 

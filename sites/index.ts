@@ -11,7 +11,7 @@ export const registry: Registry = {
     load: async () => (await import("./apollo/site.ts")).default,
   },
   develop: {
-    description: "微盟开发平台：搜索应用、查询应用日志",
+    description: "微盟开发平台：应用、日志、流水线和发布记录",
     load: async () => (await import("./develop/site.ts")).default,
   },
 };
