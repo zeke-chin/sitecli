@@ -90,6 +90,15 @@ test.each([
   expect(JSON.parse(err).error.code).toBe("USAGE");
 });
 
+const errorMessage = async (...argv: string[]) =>
+  JSON.parse((await run("demo", "item", ...argv)).err).error.message;
+
+test("参数错误用命令行参数名提示", async () => {
+  expect(await errorMessage("search")).toBe("缺少 <query>");
+  expect(await errorMessage("remove")).toBe("缺少 --id");
+  expect(await errorMessage("search", "x", "--page-size", "abc")).toStartWith("--page-size: ");
+});
+
 test.each([[[]], [["demo"]], [["demo", "item"]]])("缺少子命令时显示帮助: %j", async (argv) => {
   const { code, out, err } = await run(...argv);
   expect({ code, err }).toEqual({ code: 0, err: "" });

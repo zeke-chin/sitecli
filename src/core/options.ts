@@ -1,7 +1,7 @@
 import { Option } from "commander";
 import { z } from "zod";
 
-const toKebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+export const toKebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /** 从 zod 定义生成命令行选项。必填与取值校验统一交给 zod。 */
 export function toOptions(schema: z.ZodObject, exclude: string[] = []): Option[] {
