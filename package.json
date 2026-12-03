@@ -1,6 +1,6 @@
 {
   "name": "sitecli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "把常用网站操作整理成方便 agent 使用的 CLI",
   "bin": {
