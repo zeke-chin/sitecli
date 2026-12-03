@@ -4,8 +4,36 @@
 
 ```bash
 sitecli list                      # 有哪些网站
-sitecli <网站> --help             # 该网站有哪些操作
-sitecli <网站> <操作> [选项]
+sitecli <网站> --help             # 该网站有哪些资源
+sitecli <网站> <资源> <动作> [选项]
+```
+
+## 登录
+
+在 `~/.config/sitecli/config.toml` 填写账号密码（明文保存，权限自动设为 600）：
+
+```toml
+[auth.weimob-cas]
+username = ""
+password = ""
+```
+
+平时不用手动登录：登录态失效时先免密续期，不行再用账号密码登录，然后重试原请求。密码被拒后不再自动尝试，修改配置后恢复。
+
+```bash
+sitecli develop auth status   # 查看本地登录态
+sitecli develop auth login    # 强制重新登录
+sitecli develop auth logout   # 清除登录态（同一认证中心的网站共用）
+```
+
+## 示例
+
+```bash
+sitecli develop app search cli-gateway                     # 模糊搜索，默认只搜我的，--all 搜全部
+sitecli develop logs search --app aisales-cli-gateway --env qa --since 2h --query Provider
+sitecli develop logs search --app aisales-cli-gateway --level ERROR | jq -r '.logs[].message'
+sitecli develop logs search --app aisales-cli-gateway --limit 5000 --output logs.jsonl
+sitecli develop logs fields --app aisales-cli-gateway --values-of level
 ```
 
 ## 开发
@@ -20,7 +48,8 @@ bun run build        # 编译到 dist/sitecli
 
 ## 结构
 
-- `src/core/`：命令路由、参数、输出、错误
+- `src/core/`：命令路由、参数、输出、错误、HTTP、配置和登录态存储
+- `src/auth/`：多个网站共用的登录方式
 - `sites/<网站>/`：每个网站的实现，在 `sites/index.ts` 注册
 - `captures/`：抓包产物，含有效凭证，不入库，用完即删
 
@@ -28,7 +57,9 @@ bun run build        # 编译到 dist/sitecli
 
 ## 输出约定
 
-除 `--help` 和 `--version` 外，stdout 只输出一个 JSON：`{"ok":true,"data":...}` 或 `{"ok":false,"error":{"code","message","hint"}}`。写操作不加 `--yes` 时只预览，结果带 `"dryRun":true`。
+- 成功：数据以一个 JSON 写到 stdout，可以直接接 `| jq` 或 `> file`（`--help` 和 `--version` 是文本）。
+- 失败：stdout 为空，stderr 输出 `{"error":{"code","message","hint"}}`，退出码见下表。
+- 写操作不加 `--yes` 时只预览，结果带 `"dryRun":true`。
 
 | 退出码 | 错误码          | 含义               |
 | ------ | --------------- | ------------------ |

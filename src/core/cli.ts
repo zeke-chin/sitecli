@@ -1,77 +1,116 @@
 import { Command, CommanderError } from "commander";
 import pkg from "../../package.json" with { type: "json" };
-import type { Registry } from "./define.ts";
+import type { Registry, SiteAuth, SiteCommand } from "./define.ts";
 import { CliError, EXIT_CODES } from "./errors.ts";
 import { toOptions } from "./options.ts";
 
-/** 框架命令占用的名字，网站不能使用。 */
-export const RESERVED_NAMES = ["list", "auth", "help"];
+const AUTH_ACTIONS = {
+  login: "用配置里的账号密码重新登录",
+  status: "查看本地登录态",
+  logout: "清除本地登录态",
+} as const;
 
-type Print = (text: string) => void;
+/** 框架命令占用的名字，网站不能使用。 */
+export const RESERVED_NAMES = ["list", "help"];
+
+export interface Output {
+  out: (text: string) => void;
+  err: (text: string) => void;
+}
+
+const processOutput: Output = {
+  out: (text) => process.stdout.write(text),
+  err: (text) => process.stderr.write(text),
+};
+
+type Emit = (value: unknown) => void;
 
 function toCliError(error: unknown): CliError {
   if (error instanceof CliError) return error;
   if (error instanceof CommanderError) {
-    const message = error.code === "commander.help" ? "缺少子命令" : error.message;
-    return new CliError("USAGE", message, "加 --help 查看用法");
+    return new CliError("USAGE", error.message.replace(/^error: /, ""), "加 --help 查看用法");
   }
   return new CliError("INTERNAL", error instanceof Error ? error.message : String(error));
 }
 
-/** 运行 CLI 并返回退出码。除 --help 和 --version 外，stdout 只输出一个 JSON。 */
+function addAuth(parent: Command, auth: SiteAuth, emit: Emit): void {
+  const group = parent.command("auth").description("管理登录态，平时会自动登录，不需要手动执行");
+  for (const action of ["login", "status", "logout"] as const) {
+    group
+      .command(action)
+      .description(AUTH_ACTIONS[action])
+      .action(async () => {
+        if (action !== "status") await auth[action]();
+        emit(await auth.status());
+      });
+  }
+}
+
+function addCommand(parent: Command, name: string, command: SiteCommand, emit: Emit): void {
+  const sub = parent.command(name).description(command.description);
+  const { positional, access } = command;
+  for (const key of positional) sub.argument(`[${key}]`, command.args.shape[key]?.description);
+  for (const option of toOptions(command.args, positional)) sub.addOption(option);
+  if (access === "write") sub.option("--yes", "确认执行；不加则只预览");
+
+  sub.action(async () => {
+    const { yes, ...options } = sub.opts<Record<string, unknown>>();
+    const raw = access === "write" ? options : sub.opts<Record<string, unknown>>();
+    const values = Object.fromEntries(positional.map((key, index) => [key, sub.args[index]]));
+    const { args, run } = command.prepare({ ...raw, ...values });
+    if (access === "write" && yes !== true) {
+      emit({ dryRun: true, command: `${parent.name()} ${name}`, args });
+      return;
+    }
+    emit((await run()) ?? null);
+  });
+}
+
+/** 运行 CLI 并返回退出码。数据以 JSON 写 stdout，错误以 JSON 写 stderr。 */
 export async function runCli(
   argv: string[],
   registry: Registry,
-  print: Print = (text) => process.stdout.write(text),
+  { out, err }: Output = processOutput,
 ): Promise<number> {
-  const emit = (value: unknown) => print(`${JSON.stringify(value)}\n`);
+  const emit: Emit = (value) => out(`${JSON.stringify(value)}\n`);
 
   const program = new Command("sitecli")
     .description(pkg.description)
     .version(pkg.version)
     .exitOverride()
-    .configureOutput({ writeOut: print, outputError: () => {} });
+    .configureOutput({ writeOut: out, writeErr: out, outputError: () => {} });
 
   program
     .command("list")
     .description("列出所有网站")
     .action(() => {
-      const data = Object.entries(registry).map(([name, { description }]) => ({
-        name,
-        description,
-      }));
-      emit({ ok: true, data });
+      emit(Object.entries(registry).map(([name, { description }]) => ({ name, description })));
     });
 
   try {
     for (const [name, entry] of Object.entries(registry)) {
-      const group = program.command(name).description(entry.description);
+      const siteCommand = program.command(name).description(entry.description);
       if (argv[0] !== name) continue;
 
       const site = await entry.load();
-      for (const [commandName, command] of Object.entries(site.commands)) {
-        const sub = group.command(commandName).description(command.description);
-        for (const option of toOptions(command.args)) sub.addOption(option);
-        if (command.access === "write") sub.option("--yes", "确认执行；不加则只预览");
-
-        sub.action(async (options: Record<string, unknown>) => {
-          const { yes, ...raw } = options;
-          const { args, run } = command.prepare(command.access === "write" ? raw : options);
-          if (command.access === "write" && yes !== true) {
-            emit({ ok: true, dryRun: true, data: { command: `${name} ${commandName}`, args } });
-            return;
-          }
-          emit({ ok: true, data: (await run()) ?? null });
-        });
+      for (const [groupName, { description, commands }] of Object.entries(site.groups)) {
+        const group = siteCommand.command(groupName).description(description);
+        for (const [commandName, command] of Object.entries(commands)) {
+          addCommand(group, commandName, command, emit);
+        }
       }
+      if (site.auth) addAuth(siteCommand, site.auth, emit);
     }
 
     await program.parseAsync(argv, { from: "user" });
     return 0;
   } catch (error) {
-    if (error instanceof CommanderError && error.exitCode === 0) return 0;
+    if (error instanceof CommanderError) {
+      // commander.help 表示缺少子命令，此时帮助已经输出。
+      if (error.exitCode === 0 || error.code === "commander.help") return 0;
+    }
     const { code, message, hint } = toCliError(error);
-    emit({ ok: false, error: { code, message, hint } });
+    err(`${JSON.stringify({ error: { code, message, hint } })}\n`);
     return EXIT_CODES[code];
   }
 }

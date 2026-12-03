@@ -2,8 +2,10 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import"],
   "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": { "no-underscore-dangle": ["error", { "allow": ["_id", "_source"] }] },
   "ignorePatterns": ["dist", "captures"],
   "overrides": [
+    { "files": ["tests/**"], "rules": { "typescript/await-thenable": "off" } },
     {
       "files": ["sites/*/*.ts"],
       "rules": {
