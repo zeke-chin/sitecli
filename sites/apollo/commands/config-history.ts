@@ -4,14 +4,13 @@ import { envArg } from "@/core/env.ts";
 import { formatTime, parseDuration } from "@/core/time.ts";
 import {
   assertNamespace,
-  displayArgs,
   fetchCommits,
   fetchConfig,
   normalizeTime,
   portalLink,
   targetArgs,
 } from "../client.ts";
-import { parseChanges } from "../config.ts";
+import { parseChanges } from "../changes.ts";
 
 export default defineCommand({
   description: "查看配置变更记录，从新到旧；是编辑记录，不代表已发布",
@@ -23,7 +22,6 @@ export default defineCommand({
     key: z.string().optional().describe("只看 key 包含该文本的变更，不区分大小写"),
     since: z.string().default("30d").describe("最近多久，如 2h、7d"),
     limit: z.number().int().min(1).default(20).describe("最多返回几次提交"),
-    ...displayArgs,
   }),
   async run({ args }) {
     const begin = Date.now() - parseDuration(args.since);
@@ -43,7 +41,7 @@ export default defineCommand({
           finished = true;
           break;
         }
-        const changes = parseChanges(commit.changeSets, args).filter(({ key }) =>
+        const changes = parseChanges(commit.changeSets).filter(({ key }) =>
           key.toLowerCase().includes(keyword),
         );
         if (changes.length > 0) {

@@ -47,9 +47,10 @@ sitecli develop pipeline get 842040                          # 也可以直接�
 sitecli develop pipeline logs 842040 --stage 镜像构建         # 不填 --stage 则自动选失败的阶段
 sitecli develop deploy history --app aisales-cli-gateway --env ol
 
-sitecli apollo config get --app aisales-cli-gateway --env ol --key redis   # 敏感值默认打码，--show-secrets 显示
-sitecli apollo config diff --app aisales-cli-gateway                       # 对比 QA 和线上
+sitecli apollo config get --app aisales-cli-gateway --env ol --key redis   # 完整原始值，可能含密码
 sitecli apollo config history --app aisales-cli-gateway --env ol --since 7d
+sitecli apollo config set --app aisales-cli-gateway --namespace application --key k --value v   # 只预览，加 --yes 才写草稿
+sitecli apollo release create --app aisales-cli-gateway --namespace application                 # 只预览，加 --yes 才提交审批
 
 sitecli agent-platform trace download <session_id>                 # 不填 --env 则先查 QA 再查线上
 sitecli agent-platform trace download --trace <trace_id> --env ol --since 7d
@@ -79,7 +80,7 @@ bun run build        # 编译到 dist/sitecli
 
 - 成功：数据以一个 JSON 写到 stdout，可以直接接 `| jq` 或 `> file`（`--help` 和 `--version` 是文本）。
 - 失败：stdout 为空，stderr 输出 `{"error":{"code","message","hint"}}`，退出码见下表。
-- 写操作不加 `--yes` 时只预览，结果带 `"dryRun":true`。
+- 写操作统一返回 `{dryRun, executed, plan}`：不加 `--yes` 只查询并给出 `plan`，加了才执行，多返回 `result`。
 
 | 退出码 | 错误码          | 含义               |
 | ------ | --------------- | ------------------ |

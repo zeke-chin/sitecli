@@ -1,16 +1,18 @@
 # apollo：Apollo 配置中心
 
-2026-12-03 实测读取接口。更完整的说明（含写草稿、发布）在原项目 `/Users/zeke/workspace/wm_work/apollo/docs/portal-api.md`。
+2026-12-03 实测读取接口。写接口来自原项目的实测记录（2026-11-20），删除接口来自 Portal 前端 JS。原项目的说明在 `/Users/zeke/workspace/wm_work/apollo/docs/portal-api.md`。
 
 版本是 weimob 定制的 1.6.7，官方 `apollo-cli` 和 OpenAPI 在这里用不上。
 
 ## 已实现
 
-| 命令                                          | 代码（`sites/apollo/`） |
-| --------------------------------------------- | ----------------------- |
-| `config get`、`config diff`、`config history` | `commands/config-*.ts`  |
+| 命令                            | 代码（`sites/apollo/`）        |
+| ------------------------------- | ------------------------------ |
+| `config get/history/set/delete` | `commands/config-*.ts`         |
+| `namespace create`              | `commands/namespace-create.ts` |
+| `release create`                | `commands/release-create.ts`   |
 
-`client.ts` 负责两套 Portal 的请求和登录，`config.ts` 负责打码、对比和解析变更。登录用 `src/auth/weimob-cas.ts`，链路见 [develop](../develop/README.md#登录)。
+`client.ts` 负责两套 Portal 的请求和登录，`changes.ts` 解析变更记录。登录用 `src/auth/weimob-cas.ts`，链路见 [develop](../develop/README.md#登录)。
 
 ## 环境
 
@@ -39,6 +41,18 @@
 - 集群不存在：400 `namespaces not exist`。
 - 命名空间不存在：commits 返回 200 和 `[]`，要先用 namespaces 校验。
 
-## 还没做
+## 写接口
 
-写草稿和发布，原因见 `docs/decisions.md` 的「还没做」。
+路径都在 `/apps/{app}/envs/{env}/clusters/{cluster}/namespaces/{ns}` 下，另有说明的除外。
+
+- `POST …/item`：`{key, value, comment, lineNum: 0}`，新增草稿。
+- `PUT …/item`：带 `id` 的完整原配置项，改其中的 `value` 和 `comment`。
+- `DELETE …/items/{id}`：删除草稿，`id` 从 `GET …/namespaces/{ns}` 取。
+- `POST /apps/{app}/appnamespaces?appendNamespacePrefix=false`：新建私有命名空间，各集群自动出现，不需要发布。
+- `POST …/releases`：`{releaseTitle, releaseComment, isEmergencyPublish: false}`，返回 `workOrderId`。HTTP 200 只说明审批工单已提交；审批通过前仍是 `isModified: true`。会发布该命名空间全部未发布的修改，重复调用会多出工单，没有可用的审批状态接口。
+- `GET /user`：`{userId}`，用来区分自己和别人的修改。
+
+## 没有验证
+
+- 全部写命令只验证过预览，没有用 `sitecli` 真实写入过。
+- 已删除但没发布的 key 再次 `set`，按新增处理，没有实测。

@@ -1,15 +1,25 @@
 import { defineSite } from "@/core/define.ts";
 import { auth } from "./client.ts";
-import configDiff from "./commands/config-diff.ts";
+import configDelete from "./commands/config-delete.ts";
 import configGet from "./commands/config-get.ts";
 import configHistory from "./commands/config-history.ts";
+import configSet from "./commands/config-set.ts";
+import namespaceCreate from "./commands/namespace-create.ts";
+import releaseCreate from "./commands/release-create.ts";
 
 export default defineSite({
   auth,
   groups: {
     config: {
       description: "应用配置",
-      commands: { get: configGet, diff: configDiff, history: configHistory },
+      commands: {
+        get: configGet,
+        history: configHistory,
+        set: configSet,
+        delete: configDelete,
+      },
     },
+    namespace: { description: "命名空间", commands: { create: namespaceCreate } },
+    release: { description: "发布", commands: { create: releaseCreate } },
   },
 });

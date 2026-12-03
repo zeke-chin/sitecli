@@ -7,7 +7,7 @@ export const registry: Registry = {
     load: async () => (await import("./agent-platform/site.ts")).default,
   },
   apollo: {
-    description: "Apollo 配置中心：查看、对比配置和变更记录（只读）",
+    description: "Apollo 配置中心：查看、修改和发布配置",
     load: async () => (await import("./apollo/site.ts")).default,
   },
   develop: {
