@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "bun src/main.ts",
     "build": "bun build --compile --outfile dist/sitecli src/main.ts",
+    "install:bin": "bun run build && mkdir -p ~/.local/bin && cp dist/sitecli ~/.local/bin/.sitecli.tmp && mv -f ~/.local/bin/.sitecli.tmp ~/.local/bin/sitecli && echo \"已安装 sitecli $(~/.local/bin/sitecli --version) 到 ~/.local/bin/sitecli\"",
     "lint": "oxlint --type-aware --deny-warnings",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",

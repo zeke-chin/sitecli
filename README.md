@@ -77,6 +77,7 @@ bun run dev list     # 直接运行
 bun run check        # 格式、lint、类型、测试
 bun run fmt          # 格式化
 bun run build        # 编译到 dist/sitecli
+bun run install:bin  # 编译并安装到 ~/.local/bin/sitecli
 ```
 
 ## 结构
