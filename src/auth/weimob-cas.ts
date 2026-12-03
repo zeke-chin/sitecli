@@ -37,6 +37,16 @@ const loginErrorSchema = z.object({ error: z.number(), userMessage: z.string().n
 const digest = ({ username, password }: Credentials) =>
   new Bun.CryptoHasher("sha256").update(JSON.stringify([username, password])).digest("hex");
 
+async function readState(): Promise<State> {
+  const saved = sessionSchema.safeParse(await readSession(NAME));
+  if (!saved.success) return { jar: new CookieJar() };
+  try {
+    return { jar: CookieJar.deserializeSync(saved.data.jar), rejected: saved.data.rejected };
+  } catch {
+    return { jar: new CookieJar() };
+  }
+}
+
 export class CasAuth implements SiteAuth {
   #state?: Promise<State>;
   readonly #origins: string[];
@@ -46,20 +56,17 @@ export class CasAuth implements SiteAuth {
   }
 
   #load(): Promise<State> {
-    this.#state ??= (async () => {
-      const saved = sessionSchema.safeParse(await readSession(NAME));
-      if (!saved.success) return { jar: new CookieJar() };
-      try {
-        return { jar: CookieJar.deserializeSync(saved.data.jar), rejected: saved.data.rejected };
-      } catch {
-        return { jar: new CookieJar() };
-      }
-    })();
+    this.#state ??= readState();
     return this.#state;
   }
 
+  /** 登录态文件由多个网站共用，只更新自己的 cookie，保留其他网站的。 */
   async #save({ jar, rejected }: State): Promise<void> {
-    await writeSession(NAME, { jar: JSON.stringify(jar.serializeSync()), rejected });
+    const { jar: saved } = await readState();
+    for (const url of [CAS, this.options.service]) {
+      for (const cookie of await jar.getCookies(url)) await saved.store.putCookie(cookie);
+    }
+    await writeSession(NAME, { jar: JSON.stringify(saved.serializeSync()), rejected });
   }
 
   async #siteCookie() {

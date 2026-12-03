@@ -1,12 +1,6 @@
 import { expect, test } from "bun:test";
-import {
-  collect,
-  formatTime,
-  parseDuration,
-  parseTime,
-  toFilters,
-  type Hit,
-} from "../sites/develop/log-query.ts";
+import { collect, type Hit, toFilters } from "../sites/develop/log-query.ts";
+import { formatTime, parseDuration, parseTime } from "@/core/time.ts";
 
 test("解析时长和时间", () => {
   expect(parseDuration("2h")).toBe(7_200_000);

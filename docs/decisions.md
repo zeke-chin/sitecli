@@ -25,6 +25,21 @@ agent-browser 只用于开发期抓包。运行时依赖浏览器会慢、重，
 
 由使用者决定，没有用 macOS 钥匙串。文件权限自动设为 600。登录态约 24 小时过期，存了密码才能自动登录。没有后台进程，只在调用时按需续期。
 
+## 同一认证中心的网站共用登录态
+
+`develop` 和 `apollo` 共用 `sessions/weimob-cas.json`，登录一个，另一个可以免密登录。保存时先重新读文件再合并自己的 cookie，避免互相覆盖。
+
+## trace-dl 移植为 agent-platform trace download
+
+- 用「资源 动作」的形式，以后可以并列加 `trace search`。
+- 下载文件的结构和字段名与 `trace-dl` 完全一致，`agent-trace` skill 里的 jq 可以照用，不要改名。
+- 登录走平台自己的 `/v1/auth/login` 换 JWT，账号和 `weimob-cas` 相同，登录态单独存。
+- JSON 用 `parseJsonExact` 解析，trace 里有超过 JS 安全范围的长整数。
+
+## Apollo 敏感值默认打码
+
+按 key 和值里的片段识别，是启发式的，不保证完全。对比用原始值，所以打码的配置也能看出是否不同。
+
 ## 日志查询
 
 - `--query` 按完整短语匹配，网页上不加引号是分词匹配，所以结果可能比网页少。对 agent 来说，准确比召回更重要；要更灵活用 `--lucene`。
@@ -34,4 +49,6 @@ agent-browser 只用于开发期抓包。运行时依赖浏览器会慢、重，
 ## 还没做
 
 - 使用 `sitecli` 的 skill。接管道时要提醒 agent 看 stderr 或加 `set -o pipefail`，否则退出码是 `jq` 的。
-- 接入第二个网站，用来检验 `src/auth/` 和 `src/core/` 的抽象。候选是 `trace-dl` 对应的链路平台。
+- `agent-platform` 的通用查询，如 `trace search`。列表接口不带 session_id 也能用，见它的 `NOTES.md`。
+- `agent-trace` skill 还在用 `trace-dl`，没有切到 `sitecli`。
+- Apollo 的写草稿和发布。发布会带上同一命名空间里别人的草稿，重复提交会多出工单，只靠 `--yes` 不够稳妥，暂时继续用原来的 Python 项目；上线前检查 `apollo-ol-check` 属于业务流程，也留在那边。

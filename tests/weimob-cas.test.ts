@@ -83,6 +83,29 @@ test("已登录时可以再次登录", async () => {
   expect(await create().status()).toMatchObject({ loggedIn: true });
 });
 
+test("多个网站共用登录态文件时互不覆盖", async () => {
+  await configure("good");
+  const { create } = fakeServer();
+  const first = create();
+  const other = new CasAuth({
+    service: "http://other.test/login",
+    cookieName: "OTHER",
+    fetcher: async (url) => {
+      if (new URL(url).host === "other.test") {
+        return new Response(null, { status: 302, headers: { "set-cookie": "OTHER=o; path=/" } });
+      }
+      const location = "http://other.test/login?ticket=T";
+      return new Response(null, { status: 302, headers: { location } });
+    },
+  });
+  // 两个实例都先读到空的登录态，再先后保存。
+  await first.status();
+  await other.status();
+  await first.login();
+  await other.renew();
+  expect(await create().status()).toMatchObject({ loggedIn: true });
+});
+
 test("认证中心登录态有效时免密续期", async () => {
   await configure("good");
   const { calls, create } = fakeServer();

@@ -16,6 +16,9 @@ sitecli <网站> <资源> <动作> [选项]
 [auth.weimob-cas]
 username = ""
 password = ""
+
+[agent-platform]
+tenant = "ai-sales" # 可选，默认 ai-sales，命令行 --tenant 优先
 ```
 
 平时不用手动登录：登录态失效时先免密续期，不行再用账号密码登录，然后重试原请求。密码被拒后不再自动尝试，修改配置后恢复。
@@ -34,6 +37,13 @@ sitecli develop logs search --app aisales-cli-gateway --env qa --since 2h --quer
 sitecli develop logs search --app aisales-cli-gateway --level ERROR | jq -r '.logs[].message'
 sitecli develop logs search --app aisales-cli-gateway --limit 5000 --output logs.jsonl
 sitecli develop logs fields --app aisales-cli-gateway --values-of level
+
+sitecli apollo config get --app aisales-cli-gateway --env ol --key redis   # 敏感值默认打码，--show-secrets 显示
+sitecli apollo config diff --app aisales-cli-gateway                       # 对比 QA 和线上
+sitecli apollo config history --app aisales-cli-gateway --env ol --since 7d
+
+sitecli agent-platform trace download <session_id>                 # 不填 --env 则先查 QA 再查线上
+sitecli agent-platform trace download --trace <trace_id> --env ol --since 7d
 ```
 
 ## 开发

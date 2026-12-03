@@ -3,15 +3,9 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import { defineCommand } from "@/core/define.ts";
 import { CliError } from "@/core/errors.ts";
+import { formatTime, parseDuration, parseTime } from "@/core/time.ts";
 import { post, resolveTarget, targetArgs } from "../client.ts";
-import {
-  collect,
-  formatTime,
-  type Hit,
-  parseDuration,
-  parseTime,
-  toFilters,
-} from "../log-query.ts";
+import { collect, type Hit, toFilters } from "../log-query.ts";
 
 const PORTAL = "/galaxy/apiService/logcenter/portal";
 const MAX_TEXT = 2000;

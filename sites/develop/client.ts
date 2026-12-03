@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { CasAuth } from "@/auth/weimob-cas.ts";
+import { type Env, envArg } from "@/core/env.ts";
 import { CliError } from "@/core/errors.ts";
+import { readJson } from "@/core/json.ts";
 
 const ORIGIN = "http://develop.internal.weimob.com";
 
@@ -25,7 +27,7 @@ async function postOnce(path: string, json: unknown, headers: Record<string, str
     json,
     headers,
   });
-  const body = envelopeSchema.safeParse(await response.json().catch(() => undefined));
+  const body = envelopeSchema.safeParse(await readJson(response));
   // 登录失效时平台返回 HTTP 200，只能看 body。
   const expired = response.status === 401 || body.data?.code === "LOGIN_ERROR";
   return { response, body, expired };
@@ -65,20 +67,16 @@ export async function post<T>(
 }
 
 /** 平台的环境编号。 */
-const ENV_IDS = { qa: "2", ol: "4" } as const;
+const ENV_IDS = { qa: "2", ol: "4" } satisfies Record<Env, string>;
 
 export const targetArgs = {
   app: z.string().min(1).describe("应用 ID，用 app search 查找"),
-  env: z.enum(["qa", "ol"]).default("qa").describe("环境，ol 为线上"),
+  env: envArg,
   cluster: z.string().optional().describe("集群名，应用只有一个集群时不用填"),
 };
 
 /** 确定应用所在集群，返回日志接口需要的环境 header。 */
-export async function resolveTarget(target: {
-  app: string;
-  env: keyof typeof ENV_IDS;
-  cluster?: string;
-}) {
+export async function resolveTarget(target: { app: string; env: Env; cluster?: string }) {
   const envId = ENV_IDS[target.env];
   const clusters = await post(
     "/dev-console/cluster/api/k8s/cluster/get/init/list",
