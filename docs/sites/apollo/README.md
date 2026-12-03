@@ -1,8 +1,16 @@
-# Apollo 配置中心接口笔记
+# apollo：Apollo 配置中心
 
 2026-12-03 实测读取接口。更完整的说明（含写草稿、发布）在原项目 `/Users/zeke/workspace/wm_work/apollo/docs/portal-api.md`。
 
 版本是 weimob 定制的 1.6.7，官方 `apollo-cli` 和 OpenAPI 在这里用不上。
+
+## 已实现
+
+| 命令                                          | 代码（`sites/apollo/`） |
+| --------------------------------------------- | ----------------------- |
+| `config get`、`config diff`、`config history` | `commands/config-*.ts`  |
+
+`client.ts` 负责两套 Portal 的请求和登录，`config.ts` 负责打码、对比和解析变更。登录用 `src/auth/weimob-cas.ts`，链路见 [develop](../develop/README.md#登录)。
 
 ## 环境
 
@@ -30,3 +38,7 @@
 - 应用不存在：namespaces 返回 403 `Access is denied`，和没有权限无法区分；`GET /apps/{app}` 返回 200 空 body。
 - 集群不存在：400 `namespaces not exist`。
 - 命名空间不存在：commits 返回 200 和 `[]`，要先用 namespaces 校验。
+
+## 还没做
+
+写草稿和发布，原因见 `docs/decisions.md` 的「还没做」。

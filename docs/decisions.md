@@ -58,9 +58,12 @@ agent-browser 只用于开发期抓包。运行时依赖浏览器会慢、重，
 - 集群名通过接口查询，不写死。这样还能区分「应用不存在」和「没有日志」。
 - 默认 50 条、只含关键字段、截断长文本，避免撑爆 agent 的上下文。量大时用 `--output`，只返回统计和路径。
 
+## 网站文档放在 docs/sites
+
+接口事实原来写在 `sites/<网站>/NOTES.md`，现在统一放 `docs/sites/<网站>/`，内容多时可以按资源拆文件。只保留这一份，代码目录里不再放文档。
+
 ## 还没做
 
-- 使用 `sitecli` 的 skill。接管道时要提醒 agent 看 stderr 或加 `set -o pipefail`，否则退出码是 `jq` 的。
-- `agent-platform` 的通用查询，如 `trace search`。列表接口不带 session_id 也能用，见它的 `NOTES.md`。
-- `agent-trace` skill 还在用 `trace-dl`，没有切到 `sitecli`。
+各网站的待办在 `docs/sites/<网站>/README.md`，这里只记需要解释原因的。
+
 - Apollo 的写草稿和发布。发布会带上同一命名空间里别人的草稿，重复提交会多出工单，只靠 `--yes` 不够稳妥，暂时继续用原来的 Python 项目；上线前检查 `apollo-ol-check` 属于业务流程，也留在那边。

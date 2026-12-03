@@ -1,6 +1,20 @@
-# 微盟开发平台接口笔记
+# develop：微盟开发平台
 
 2026-12-03 抓包整理，接口变化后据此重新核对。
+
+- [logs.md](logs.md)：日志接口
+- [cicd.md](cicd.md)：流水线和发布接口、状态码、验证样本
+
+## 已实现
+
+| 命令                             | 代码（`sites/develop/`）                           |
+| -------------------------------- | -------------------------------------------------- |
+| `app search`                     | `commands/app-search.ts`                           |
+| `logs search`、`logs fields`     | `commands/logs-*.ts`，过滤和翻页在 `log-query.ts`  |
+| `pipeline list/history/get/logs` | `commands/pipeline-*.ts`，公共部分在 `cicd.ts`     |
+| `deploy history`                 | `commands/deploy-history.ts`，公共部分在 `cicd.ts` |
+
+请求统一用 `client.ts` 的 `post` 和 `get`，登录失效的识别和重试都在里面。需要集群的命令用 `resolveTarget`，环境编号用 `ENV_IDS`。
 
 ## 登录
 
@@ -14,28 +28,20 @@
 
 登录失效时业务接口返回 HTTP 200，body 为 `{"code":"LOGIN_ERROR","message":…}`，没有 `data`。认证中心对部分域名强制扫码。
 
-## 业务接口
+## 通用约定
 
-前缀 `/proxy/gateway`，都是 POST JSON。
-
-- `/dev-console/cicd/api/app/queryAppPage`：`keyWord`、`orAll`、`current`、`size`（`size` 实测不一定生效）。
+- 前缀 `/proxy/gateway`，除注明 GET 的以外都是 POST JSON。
+- `/dev-console/cicd/api/app/queryAppPage`：`keyWord`、`orAll`、`current`、`size`（`size` 实测不一定生效）。搜不到时 `total` 和 `records` 都是 null。
 - `/dev-console/cluster/api/k8s/cluster/get/init/list`：`appId`、`env`，返回集群名。
-- `/galaxy/apiService/logcenter/portal/{search,fields,suggestions,protectRecord}`
+- 环境编号：QA 2，线上 4。
+- **GET 不代表只读**，见 [cicd.md](cicd.md)。
 
-日志接口必须带 `wdp-envId`（QA 2，线上 4）和 `wdp-cluster`。页面还会带 `custom-iam-env`，实测可省略。
+## 还没做
 
-## search
+- 触发构建、取消、发布、回滚。都是写操作，参数没有核对，要由用户在 QA 操作一遍抓包后再设计。
+- 下面的查询接口。
 
-- `content` 是 ES bool 查询，页面用 Kibana 的 KQL 转换而来。
-- `filterList[].type`：1 属于，2 不属于，3 存在，4 不存在（4 未实测）；`logicType`：1 OR，2 AND。
-- 每次最多 500 条，`size` 无效，时间范围是闭区间。
-- 应用不存在或缺集群 header 时返回 `code: 0`、`data: null`，不能当成没有日志。
-- `protectRecord` 返回采样限流提示，被采样的日志查不到。
-
-- `interval` 只影响直方图，可选 `5s 10s 30s 1m 10m 30m 1h 1d 1M 1y`。
-- 可过滤字段有 34 个，用 `logs fields` 查看。
-
-## 抓到但还没实现的接口
+### 抓到但还没实现的接口
 
 只在抓包或前端代码里见过，参数和响应没有核对，实现前要重新抓包。
 
