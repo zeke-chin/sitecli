@@ -52,6 +52,7 @@ function addCommand(parent: Command, name: string, command: SiteCommand, emit: E
   const { positional, access } = command;
   for (const key of positional) sub.argument(`[${key}]`, command.args.shape[key]?.description);
   for (const option of toOptions(command.args, positional)) sub.addOption(option);
+  if (command.notes) sub.addHelpText("after", `\n${command.notes}`);
   if (access === "write") sub.option("--yes", "确认执行；不加则只预览");
 
   sub.action(async () => {

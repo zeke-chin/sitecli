@@ -24,6 +24,18 @@ const tracesSchema = z.object({
   has_more: z.boolean().optional(),
 });
 
+const NOTES = `特殊处理（不只是保存接口原始数据）:
+  - 额外生成 last_llm_call.json：取全部 trace 中最后一次 LLM 调用，把属性里的 JSON 字符串解析成结构，
+    含完整上下文、输出、工具定义和 calls 索引。排查 Agent 行为先看它，并先看其中的 warnings。
+    没有 LLM 调用时不生成，返回的 lastLlmCall 为 null。
+  - 不填 --env 时先查 QA，没有或查询失败再查线上，跳过的环境列在 skipped；登录失败则直接报错。
+  - 单条 trace 下载失败不影响其他，退出码仍为 0，要检查返回的 failed 是否为空。
+  - --since 30d 在线上不稳定，可能误报没有数据或返回 500，优先用 7d。
+
+文件:
+  session   <目录>/<env>/<session>/{index.json, <trace>.json, last_llm_call.json}
+  --trace   <目录>/<env>/traces/{<trace>.json, <trace>.last_llm_call.json}`;
+
 const configSchema = z.object({ tenant: z.string().min(1).default("ai-sales") });
 
 interface Query {
@@ -110,7 +122,10 @@ async function listTraces({ env, tenant, since, agent }: Query, sessionId: strin
 
 async function downloadSession(query: Query, sessionId: string) {
   const list = await listTraces(query, sessionId);
-  if (list.length === 0) throw new NotFoundError(`session ${sessionId}`, query);
+  if (list.length === 0) {
+    const filter = query.agent ? `（agent ${query.agent}）` : "";
+    throw new NotFoundError(`session ${sessionId}${filter}`, query);
+  }
   const dir = join(query.root, query.env, safeName(sessionId));
   await mkdir(dir, { recursive: true, mode: 0o700 });
   await dump(join(dir, "index.json"), {
@@ -153,6 +168,7 @@ async function downloadSession(query: Query, sessionId: string) {
 
 export default defineCommand({
   description: "按 session 或 trace 下载完整链路到本地文件，返回文件路径",
+  notes: NOTES,
   access: "read",
   positional: ["session"],
   args: z.object({

@@ -190,3 +190,19 @@ test("没有配置文件时生成模板，模板声明了全部站点", async ()
     process.env.SITECLI_HOME = home;
   }
 });
+
+test("notes 显示在帮助末尾", async () => {
+  const command = defineCommand({
+    description: "下载",
+    notes: "特殊处理: 额外生成文件",
+    access: "read",
+    args: z.object({}),
+    run: async () => null,
+  });
+  const site = defineSite({ groups: { item: { description: "条目", commands: { command } } } });
+  let out = "";
+  const output = { out: (text: string) => void (out += text), err: () => {} };
+  const demo = { demo: { description: "示例", load: async () => site } };
+  expect(await runCli(["demo", "item", "command", "--help"], demo, output)).toBe(0);
+  expect(out.trimEnd().endsWith("特殊处理: 额外生成文件")).toBe(true);
+});

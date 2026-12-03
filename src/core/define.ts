@@ -4,6 +4,8 @@ import { toKebab } from "./options.ts";
 
 interface CommandSpec<S extends z.ZodObject> {
   description: string;
+  /** 显示在 --help 末尾，只用来说明一般流程以外的特殊处理。 */
+  notes?: string;
   /** write 操作默认只预览，加 --yes 才执行。 */
   access: "read" | "write";
   args: S;
@@ -14,6 +16,7 @@ interface CommandSpec<S extends z.ZodObject> {
 
 export interface SiteCommand {
   description: string;
+  notes?: string;
   access: "read" | "write";
   args: z.ZodObject;
   positional: string[];
@@ -59,6 +62,7 @@ function describeIssues(error: z.ZodError, raw: Record<string, unknown>, positio
 export function defineCommand<S extends z.ZodObject>(spec: CommandSpec<S>): SiteCommand {
   return {
     description: spec.description,
+    notes: spec.notes,
     access: spec.access,
     args: spec.args,
     positional: spec.positional ?? [],
