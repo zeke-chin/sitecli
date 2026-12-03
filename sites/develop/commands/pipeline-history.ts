@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { defineCommand } from "@/core/define.ts";
+import { pageArgs } from "@/core/paging.ts";
 import { parseDuration } from "@/core/time.ts";
-import { describeStatus, formatSeconds, JOB_STATUS, pageArgs, queryPage } from "../cicd.ts";
+import { describeStatus, formatSeconds, JOB_STATUS, queryPage } from "../cicd.ts";
 
 const recordSchema = z.object({
   id: z.number(),
@@ -28,7 +29,7 @@ export default defineCommand({
       .optional()
       .describe("只看某种状态"),
     since: z.string().optional().describe("最近多久，如 2h、7d，默认不限"),
-    ...pageArgs,
+    ...pageArgs(),
   }),
   async run({ args }) {
     const now = Date.now();

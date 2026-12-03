@@ -26,6 +26,23 @@ const processOutput: Output = {
 
 type Emit = (value: unknown) => void;
 
+/** 查询结果的字符上限，避免一次塞满 agent 的上下文。 */
+const MAX_OUTPUT = 50_000;
+
+/** 超过上限时报错而不是截断，避免使用者误以为拿全了。 */
+function assertSize(result: unknown, { args }: SiteCommand): void {
+  const size = JSON.stringify(result ?? null).length;
+  if (size <= MAX_OUTPUT) return;
+  const hints = ["缩小查询范围"];
+  if ("limit" in args.shape) hints.push("减小 --limit");
+  if ("output" in args.shape) hints.push("加 --output 写入文件");
+  throw new CliError(
+    "USAGE",
+    `结果有 ${size} 字符，超过上限 ${MAX_OUTPUT}，没有输出`,
+    hints.join("，或"),
+  );
+}
+
 function toCliError(error: unknown): CliError {
   if (error instanceof CliError) return error;
   if (error instanceof CommanderError) {
@@ -63,6 +80,7 @@ function addCommand(parent: Command, name: string, command: SiteCommand, emit: E
     const raw = isWrite ? options : sub.opts<Record<string, unknown>>();
     const values = Object.fromEntries(positional.map((key, index) => [key, sub.args[index]]));
     const result = await command.run({ ...raw, ...values }, isWrite && yes === true);
+    if (!command.allowLarge) assertSize(result, command);
     emit(result ?? null);
   });
 }

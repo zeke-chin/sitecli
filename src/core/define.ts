@@ -13,6 +13,8 @@ interface BaseSpec<S extends z.ZodObject> {
 
 interface ReadSpec<S extends z.ZodObject> extends BaseSpec<S> {
   access: "read";
+  /** 结果过大时也照常输出，用于已经写了文件、报错会误导的命令。 */
+  allowLarge?: boolean;
   run(ctx: { args: z.output<S> }): Promise<unknown>;
 }
 
@@ -33,6 +35,7 @@ type CommandSpec<S extends z.ZodObject> = ReadSpec<S> | WriteSpec<S>;
 
 export interface SiteCommand {
   description: string;
+  allowLarge: boolean;
   notes?: string;
   access: "read" | "write";
   args: z.ZodObject;
@@ -103,6 +106,8 @@ async function runWrite({ plan, execute }: WritePlan, confirmed: boolean) {
 export function defineCommand<S extends z.ZodObject>(spec: CommandSpec<S>): SiteCommand {
   return {
     description: spec.description,
+    // 写操作已经执行，结果必须输出。
+    allowLarge: spec.access === "write" || spec.allowLarge === true,
     notes: spec.notes,
     access: spec.access,
     args: spec.args,

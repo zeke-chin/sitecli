@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineCommand } from "@/core/define.ts";
 import { envArg } from "@/core/env.ts";
+import { pageArgs, pageInfo } from "@/core/paging.ts";
 import { formatTime, parseDuration } from "@/core/time.ts";
 import {
   assertNamespace,
@@ -21,7 +22,7 @@ export default defineCommand({
     namespace: z.string().default("application").describe("命名空间"),
     key: z.string().optional().describe("只看 key 包含该文本的变更，不区分大小写"),
     since: z.string().default("30d").describe("最近多久，如 2h、7d"),
-    limit: z.number().int().min(1).default(20).describe("最多返回几次提交"),
+    ...pageArgs(),
   }),
   async run({ args }) {
     const begin = Date.now() - parseDuration(args.since);
@@ -30,9 +31,10 @@ export default defineCommand({
 
     const keyword = args.key?.toLowerCase() ?? "";
     const commits = [];
+    const end = args.page * args.limit;
     let finished = false;
-    // 多取一条，用来判断是否还有更多。
-    for (let page = 0; !finished && commits.length <= args.limit; page++) {
+    // 平台不能按 key 和时间过滤，从头取到这一页之后，多取一条用来判断是否还有更多。
+    for (let page = 0; !finished && commits.length <= end; page++) {
       const batch = await fetchCommits(args.env, args, args.namespace, page);
       finished = batch.length === 0;
       for (const commit of batch) {
@@ -49,13 +51,12 @@ export default defineCommand({
         }
       }
     }
-    const returned = commits.slice(0, args.limit);
+    const returned = commits.slice(end - args.limit, end);
     return {
       link: portalLink(args.env, args),
       namespace: args.namespace,
       start: formatTime(begin),
-      returned: returned.length,
-      hasMore: commits.length > returned.length,
+      ...pageInfo(args, finished ? commits.length : null, returned.length, commits.length > end),
       commits: returned,
     };
   },

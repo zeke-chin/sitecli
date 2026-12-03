@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineCommand } from "@/core/define.ts";
-import { describeStatus, formatSeconds, JOB_STATUS, pageArgs, queryPage } from "../cicd.ts";
+import { pageArgs } from "@/core/paging.ts";
+import { describeStatus, formatSeconds, JOB_STATUS, queryPage } from "../cicd.ts";
 
 const recordSchema = z.object({
   id: z.number(),
@@ -18,7 +19,7 @@ export default defineCommand({
   access: "read",
   args: z.object({
     app: z.string().min(1).describe("应用 ID，用 app search 查找"),
-    ...pageArgs,
+    ...pageArgs(),
   }),
   async run({ args }) {
     const path = "/pipeline/getPipelineTemplateList";

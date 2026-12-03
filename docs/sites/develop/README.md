@@ -31,7 +31,7 @@
 ## 通用约定
 
 - 前缀 `/proxy/gateway`，除注明 GET 的以外都是 POST JSON。
-- `/dev-console/cicd/api/app/queryAppPage`：`keyWord`、`orAll`、`current`、`size`（`size` 实测不一定生效）。搜不到时 `total` 和 `records` 都是 null。
+- `/dev-console/cicd/api/app/queryAppPage`：`keyWord`、`orAll`、`current`、`size`。实测 `size` 最小按 10 处理，10、20、50、100 都生效。搜不到或翻过最后一页时 `total` 和 `records` 都是 null。
 - `/dev-console/cluster/api/k8s/cluster/get/init/list`：`appId`、`env`，返回集群名。
 - 环境编号：QA 2，线上 4。
 - **GET 不代表只读**，见 [cicd.md](cicd.md)。

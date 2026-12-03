@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { defineCommand } from "@/core/define.ts";
+import { pageArgs } from "@/core/paging.ts";
 import { formatTime } from "@/core/time.ts";
-import { DEPLOY_STATUS, describeStatus, envName, pageArgs, queryPage } from "../cicd.ts";
+import { DEPLOY_STATUS, describeStatus, envName, queryPage } from "../cicd.ts";
 import { ENV_IDS } from "../client.ts";
 
 const recordSchema = z.object({
@@ -41,7 +42,7 @@ export default defineCommand({
       ])
       .optional()
       .describe("只看某种状态"),
-    ...pageArgs,
+    ...pageArgs(),
   }),
   async run({ args }) {
     const { summary, records } = await queryPage(

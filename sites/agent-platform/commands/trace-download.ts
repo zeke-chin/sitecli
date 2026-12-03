@@ -169,6 +169,7 @@ async function downloadSession(query: Query, sessionId: string) {
 export default defineCommand({
   description: "按 session 或 trace 下载完整链路到本地文件，返回文件路径",
   notes: NOTES,
+  allowLarge: true,
   access: "read",
   positional: ["session"],
   args: z.object({

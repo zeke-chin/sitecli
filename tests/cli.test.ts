@@ -42,6 +42,19 @@ const item = {
       }),
       run: async ({ args }) => args,
     }),
+    dump: defineCommand({
+      description: "大结果",
+      access: "read",
+      args: z.object({ size: z.number(), output: z.string().optional() }),
+      run: async ({ args }) => "x".repeat(args.size),
+    }),
+    download: defineCommand({
+      description: "已写文件",
+      access: "read",
+      allowLarge: true,
+      args: z.object({}),
+      run: async () => "x".repeat(60_000),
+    }),
     remove: defineCommand({
       description: "删除",
       access: "write",
@@ -156,6 +169,14 @@ test("写操作默认只预览，--yes 才执行", async () => {
     result: { removed: "1" },
   });
   expect(removed).toEqual(["1"]);
+});
+
+test("结果过大时报错，不截断", async () => {
+  expect((await run("demo", "item", "dump", "--size", "49000")).code).toBe(0);
+  const { code, out, err } = await run("demo", "item", "dump", "--size", "50000");
+  expect({ code, out }).toEqual({ code: 2, out: "" });
+  expect(JSON.parse(err).error.hint).toBe("缩小查询范围，或加 --output 写入文件");
+  expect((await run("demo", "item", "download")).code).toBe(0);
 });
 
 test("没有改动时加 --yes 也不执行", async () => {

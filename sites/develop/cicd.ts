@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CliError } from "@/core/errors.ts";
+import { pageInfo } from "@/core/paging.ts";
 import { formatTime } from "@/core/time.ts";
 import { ENV_IDS, get, post } from "./client.ts";
 
@@ -148,11 +149,6 @@ export async function assertApp(app: string): Promise<void> {
   throw new CliError("USAGE", `应用 ${app} 不存在`, "用 sitecli develop app search --all 查找");
 }
 
-export const pageArgs = {
-  page: z.number().int().min(1).default(1).describe("页码"),
-  limit: z.number().int().min(1).max(100).default(20).describe("每页条数"),
-};
-
 /** 分页查询，结果为空时确认应用存在。 */
 export async function queryPage<T>(
   path: string,
@@ -167,6 +163,5 @@ export async function queryPage<T>(
   );
   if (total === 0) await assertApp(app);
   const records = found ?? [];
-  const hasMore = page * limit < total;
-  return { summary: { total, page, returned: records.length, hasMore }, records };
+  return { summary: pageInfo({ page, limit }, total, records.length), records };
 }
