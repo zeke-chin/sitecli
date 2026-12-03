@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+
+# 抓包产物含有效凭证，禁止入库
+captures/
+*.har
+cookies*.json
+.env*

@@ -1,0 +1,32 @@
+{
+  "name": "sitecli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "把常用网站操作整理成方便 agent 使用的 CLI",
+  "bin": {
+    "sitecli": "./src/main.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "bun src/main.ts",
+    "build": "bun build --compile --outfile dist/sitecli src/main.ts",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test"
+  },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "tough-cookie": "^6.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "^7.0.2"
+  }
+}

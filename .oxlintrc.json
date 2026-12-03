@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "ignorePatterns": ["dist", "captures"],
+  "overrides": [
+    {
+      "files": ["sites/*/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "网站之间不能互相引用，公共逻辑放 src/，用 @/ 引入"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["sites/*/*/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./\\.\\./",
+                "message": "网站之间不能互相引用，公共逻辑放 src/，用 @/ 引入"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
