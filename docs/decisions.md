@@ -35,6 +35,12 @@ agent-browser 只用于开发期抓包。运行时依赖浏览器会慢、重，
 
 `develop` 和 `apollo` 都声明 `weimob-cas` 时，共用 `sessions/weimob-cas.json`，登录一个，另一个可以免密登录。保存时先重新读文件再合并自己的 cookie，避免互相覆盖。
 
+## skill 和 CLI 放在同一个仓库
+
+- `skills/sitecli/` 跟着 CLI 一起改。参数和字段不写进 skill，由 `--help` 提供，避免 CLI 一改 skill 就过期。
+- 暂不建 `scripts/`。CLI 本身就是脚本；以后有 CLI 不适合做的多步流程，再放 `skills/sitecli/scripts/<网站>/`。
+- 链路分析仍归 `agent-trace`，这里只负责下载，不重复写。
+
 ## trace-dl 移植为 agent-platform trace download
 
 - 用「资源 动作」的形式，以后可以并列加 `trace search`。

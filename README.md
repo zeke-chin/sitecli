@@ -65,6 +65,7 @@ bun run build        # 编译到 dist/sitecli
 - `src/core/`：命令路由、参数、输出、错误、HTTP、配置和登录态存储
 - `src/auth/`：多个网站共用的登录方式
 - `sites/<网站>/`：每个网站的实现，在 `sites/index.ts` 注册
+- `skills/sitecli/`：给 agent 用的 skill，`SKILL.md` 是路由和全局约定，`references/` 是各网站注意事项
 - `captures/`：抓包产物，含有效凭证，不入库，用完即删
 
 网站之间不能互相引用（oxlint 会检查），公共逻辑放 `src/`，用 `@/` 引入。
